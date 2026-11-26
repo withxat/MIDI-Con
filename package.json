@@ -1,11 +1,11 @@
 {
-	"name": "monorepo-template",
+	"name": "midi-con",
 	"type": "module",
 	"version": "1.0.0",
 	"private": true,
 	"packageManager": "pnpm@10.32.1",
-	"description": "A monorepo template for TypeScript projects",
-	"author": "Xat <i@xat.sh>(https://xat.sh)",
+	"description": "An interactive MIDI stage player for the browser",
+	"author": "Xat <i@xat.sh> (https://xat.sh)",
 	"license": "MIT",
 	"scripts": {
 		"dev": "turbo dev",
