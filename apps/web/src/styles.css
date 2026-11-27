@@ -1,27 +1,124 @@
 @import 'tailwindcss';
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/instrument-serif/400-italic.css';
+@import '@fontsource-variable/geist/wght.css';
 
-:root {
-	color: #fff8e7;
-	background: #030304;
-	font-family: Fraunces, Georgia, 'Times New Roman', serif;
-	font-synthesis: none;
-	text-rendering: optimizeLegibility;
-	-webkit-font-smoothing: antialiased;
+@theme {
+	--color-ink: #050304;
+	--color-ivory: #f6efe3;
+	--color-gold: #f0c46e;
+
+	--font-display: 'Instrument Serif', 'Songti SC', 'Noto Serif CJK SC', Georgia, serif;
+	--font-sans:
+		'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+		sans-serif;
+
+	--ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+
+	--animate-enter: enter 900ms var(--ease-out-quint) both;
+	--animate-breathe: breathe 2.4s ease-in-out infinite;
+
+	@keyframes enter {
+		from {
+			opacity: 0;
+			filter: blur(6px);
+			transform: translateY(14px);
+		}
+	}
+
+	@keyframes breathe {
+		50% {
+			opacity: 0.35;
+		}
+	}
 }
 
-body {
+@layer base {
+	:root {
+		color-scheme: dark;
+		color: var(--color-ivory);
+		background: var(--color-ink);
+		font-family: var(--font-sans);
+		font-synthesis: none;
+		-webkit-font-smoothing: antialiased;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	button {
+		cursor: pointer;
+	}
+
+	:focus-visible {
+		outline: 1.5px solid var(--color-gold);
+		outline-offset: 3px;
+	}
+}
+
+/*
+ * Seek bar: a hairline that fills with gold up to `--progress` (0-1) and
+ * thickens under the pointer. Its hit area is taller than the line.
+ */
+@utility scrubber {
+	--fill: calc(var(--progress, 0) * 100%);
+	--track: linear-gradient(to right, var(--color-gold) var(--fill), rgb(246 239 227 / 0.18) var(--fill));
+
+	height: 18px;
 	margin: 0;
-	min-width: 320px;
-	min-height: 100vh;
-	background: #030304;
-}
-
-button,
-input,
-select {
-	font: inherit;
-}
-
-button {
+	appearance: none;
+	background: transparent;
 	cursor: pointer;
+
+	&::-webkit-slider-runnable-track {
+		height: 2px;
+		border-radius: 999px;
+		background: var(--track);
+		transition: height 160ms ease;
+	}
+	&::-moz-range-track {
+		height: 2px;
+		border-radius: 999px;
+		background: var(--track);
+	}
+	&::-webkit-slider-thumb {
+		width: 10px;
+		height: 10px;
+		margin-top: -4px;
+		appearance: none;
+		border: 0;
+		border-radius: 999px;
+		background: var(--color-ivory);
+		opacity: 0;
+		transition: opacity 160ms ease;
+	}
+	&::-moz-range-thumb {
+		width: 10px;
+		height: 10px;
+		border: 0;
+		border-radius: 999px;
+		background: var(--color-ivory);
+		opacity: 0;
+	}
+	&:hover::-webkit-slider-runnable-track,
+	&:focus-visible::-webkit-slider-runnable-track {
+		height: 4px;
+	}
+	&:hover::-webkit-slider-thumb,
+	&:focus-visible::-webkit-slider-thumb {
+		margin-top: -3px;
+		opacity: 1;
+	}
+	&:hover::-moz-range-thumb,
+	&:focus-visible::-moz-range-thumb {
+		opacity: 1;
+	}
+	&:focus-visible {
+		outline: none;
+	}
+}
+
+/* Fine film grain over the whole frame, so the dark areas read as a theatre rather than flat black. */
+@utility grain {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+	mix-blend-mode: overlay;
+	opacity: 0.07;
 }

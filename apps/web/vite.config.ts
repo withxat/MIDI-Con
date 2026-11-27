@@ -4,22 +4,9 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
 	build: {
-		rollupOptions: {
-			output: {
-				manualChunks(id) {
-					if (id.includes('spessasynth_')) {
-						return 'audio'
-					}
-					if (id.includes('/tone/') || id.includes('@tonejs')) {
-						return 'audio'
-					}
-					if (id.includes('/three/') || id.includes('@react-three')) {
-						return 'scene'
-					}
-					return undefined
-				},
-			},
-		},
+		// WebGPURenderer, TSL and its WebGL 2 fallback are one large module; the warning has nothing to act on.
+		chunkSizeWarningLimit: 1600,
+		target: 'es2023',
 	},
 	plugins: [react(), tailwindcss()],
 })

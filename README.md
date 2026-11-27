@@ -1,18 +1,17 @@
 # MIDI-Con
 
-🎹 An interactive MIDI stage player for the browser. Upload a MIDI or MusicXML file and an anime ensemble performs it on a WebGL theater stage, with SoundFont playback, a piano roll, and an engraved score.
+🎹 A MIDI theatre for the browser. Drop a MIDI file and a little ensemble walks on stage and plays it, lit by spotlights that follow whoever is playing.
 
-The app calls itself **Midicon**. It is an experiment, not a finished product.
+The app calls itself **Midicon**.
 
-## Features
+## How it works
 
-- **Stage**: tracks are grouped by General MIDI instrument family into up to 13 performers: piano, mallet, organ, guitar, bass, strings, choir, brass, reed, flute, synth, world, and percussion. Click a performer to spotlight it.
-- **Playback**: [SpessaSynth](https://github.com/spessasus/SpessaSynth) plays the original MIDI file through a SoundFont in an AudioWorklet. If it cannot load, [Tone.js](https://tonejs.github.io) synths take over. Controls cover play, pause, reset, seek, loop, and 0.75× to 1.5× speed.
-- **Piano roll**: every performer's notes on one timeline, or only the spotlighted performer's.
-- **Engraved score**: [Verovio](https://www.verovio.org) engraves MusicXML files directly. MIDI files are first converted to MusicXML with [webmscore](https://github.com/LibreScore/webmscore), which loads from jsDelivr at runtime.
-- **Artwork tuning**: per-performer size sliders and an anchor editor for lining character artwork up with the stage. Both save to `localStorage`.
+- **Cast**: every track is assigned by its General MIDI instrument to one of 13 performers: piano, mallets, organ, guitar, bass, strings, voices, brass, reeds, flute, synth, world, and drums. Up to five stand in one arc; bigger casts split into two staggered rows.
+- **Sound**: [SpessaSynth](https://github.com/spessasus/SpessaSynth) plays the file through a SoundFont in an AudioWorklet.
+- **Sync**: one parser feeds both the sound and the stage, and every frame reads the sequencer's clock, so a performer moves exactly when their note sounds. Per-frame work happens outside React.
+- **Stage**: [three.js](https://threejs.org) `WebGPURenderer` with TSL shaders lights the painted stage (house light, a beam and a pool of light for each performer, contact shadows) and adds bloom. Browsers without WebGPU, or whose GPU device is lost, get the same scene on WebGL 2.
 
-Uploads can be `.mid`, `.midi`, `.musicxml`, `.xml`, or `.mxl` files up to 5 MB. A built-in demo song is loaded on start.
+Files can be `.mid`, `.midi`, `.kar`, or `.rmi`, up to 8 MB. On start the stage plays a built-in arrangement of Pachelbel's Canon in D (public domain). Keys: Space plays and pauses, ← and → skip 5 seconds, O opens a file.
 
 ## Getting Started
 
@@ -20,11 +19,10 @@ Requires [Node.js](https://nodejs.org) (LTS recommended) and [pnpm](https://pnpm
 
 ```sh
 pnpm install
-pnpm --filter web soundfont:fetch
 pnpm dev
 ```
 
-`soundfont:fetch` is optional. It caches the SoundFont in `apps/web/public/soundfonts/` for offline use; without it, the app downloads the same file from jsDelivr.
+The SoundFont (about 9.7 MB) downloads from jsDelivr when the page opens.
 
 | Command          | Description                                |
 | ---------------- | ------------------------------------------ |
@@ -40,21 +38,20 @@ pnpm dev
 ```
 apps/web/
 ├── public/
-│   ├── characters/     # Performer artwork, one image per instrument family
-│   ├── soundfonts/     # SoundFont cache (gitignored) and its license note
-│   ├── spessasynth/    # SpessaSynth AudioWorklet processor
-│   └── stage/          # Stage backdrop
-├── scripts/            # SoundFont download script
+│   ├── characters/     # Performer artwork, one WebP per instrument family
+│   └── stage.webp      # Stage backdrop
 └── src/
-    ├── audio/          # SpessaSynth and Tone.js engines behind one interface
-    ├── stage/          # Three.js stage, rendered with React Three Fiber
-    └── app.tsx         # Player UI
-packages/ui/            # Shared shadcn/ui components
+    ├── audio/          # SpessaSynth player
+    ├── song/           # MIDI parsing, instrument families, the demo song
+    ├── stage/          # three.js stage: lighting, performers, layout, notes
+    └── app.tsx         # Page and transport controls
+packages/ui/            # Shared shadcn/ui components (not used by the app)
 ```
 
 ## Credits
 
-- The default SoundFont is A320U.sf2 (Signal Factory Sound), the same pinned file [signal](https://github.com/ryohey/signal) uses. See [its license note](apps/web/public/soundfonts/LICENSE.txt).
+- The SoundFont is A320U.sf2 by Milton Paredes (GPL-2.0), the same pinned file [signal](https://github.com/ryohey/signal) uses as "Signal Factory Sound". It is loaded at runtime, not stored in this repository.
+- Type is [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif) and [Geist](https://vercel.com/font), both under the SIL Open Font License.
 - Scaffolded from [Monorepo-Template](https://github.com/withxat/Monorepo-Template).
 
 ## Author
