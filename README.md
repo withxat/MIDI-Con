@@ -27,12 +27,14 @@ The SoundFont ships with the app as a gzipped SF3 (about 1.4 MB, from the 9.3 MB
 | Command                       | Description                                                         |
 | ----------------------------- | ------------------------------------------------------------------- |
 | `pnpm dev`                    | Start the Vite dev server                                           |
-| `pnpm build`                  | Type-check and build the web app                                    |
+| `pnpm build`                  | Type-check and build the web app into `apps/web/dist`               |
 | `pnpm typecheck`              | Type-check all packages                                             |
 | `pnpm lint`                   | Lint all packages                                                   |
 | `pnpm lint:fix`               | Lint and auto-fix all packages                                      |
 | `pnpm test`                   | Type-check the web app (no unit tests yet)                          |
 | `pnpm --filter web soundfont` | Rebuild the SF3 from the original SF2 (needs ffmpeg with libvorbis) |
+
+`apps/web/dist` is a static site. On Cloudflare Pages, `public/_headers` makes the hashed files under `/assets` cache for a year.
 
 ## Project Structure
 
