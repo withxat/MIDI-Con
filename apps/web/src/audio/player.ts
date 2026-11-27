@@ -4,8 +4,10 @@ import { Sequencer, WorkletSynthesizer } from 'spessasynth_lib'
 // Served from the installed package, so the processor always matches the library version.
 import workletUrl from 'spessasynth_lib/dist/spessasynth_processor.min.js?url'
 
-/** A320U by Milton Paredes (GPL-2.0), the pinned copy signal (ryohey/signal) ships as "Signal Factory Sound". */
-const soundFontUrl = 'https://cdn.jsdelivr.net/gh/ryohey/signal@4569a31/public/A320U.sf2'
+// A320U by Milton Paredes (GPL-2.0), converted to a gzipped SF3 by scripts/build-soundfont.mjs.
+// Not named .gz: static servers send .gz files with Content-Encoding: gzip, the
+// browser then unpacks them early, and DecompressionStream fails on plain bytes.
+import soundFontUrl from './a320u.sf3gz?url'
 
 /** If resuming audio takes longer than this, the browser is waiting for a click or tap. */
 const resumeTimeout = 400
@@ -96,7 +98,7 @@ export class Player {
 	}
 }
 
-/** Streams the SoundFont so the loading ring can show progress. */
+/** Reports progress on the compressed bytes, which is what the network carries. */
 async function downloadSoundFont(onProgress: (fraction: number) => void) {
 	const response = await fetch(soundFontUrl)
 	if (!response.ok || !response.body) {
@@ -113,5 +115,5 @@ async function downloadSoundFont(onProgress: (fraction: number) => void) {
 			controller.enqueue(chunk)
 		},
 	}))
-	return new Response(counted).arrayBuffer()
+	return new Response(counted.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }

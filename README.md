@@ -22,16 +22,17 @@ pnpm install
 pnpm dev
 ```
 
-The SoundFont (about 9.7 MB) downloads from jsDelivr when the page opens.
+The SoundFont ships with the app as a gzipped SF3 (about 1.4 MB, from the 9.3 MB SF2), so the page loads nothing from other hosts.
 
-| Command          | Description                                |
-| ---------------- | ------------------------------------------ |
-| `pnpm dev`       | Start the Vite dev server                  |
-| `pnpm build`     | Type-check and build the web app           |
-| `pnpm typecheck` | Type-check all packages                    |
-| `pnpm lint`      | Lint all packages                          |
-| `pnpm lint:fix`  | Lint and auto-fix all packages             |
-| `pnpm test`      | Type-check the web app (no unit tests yet) |
+| Command                       | Description                                                         |
+| ----------------------------- | ------------------------------------------------------------------- |
+| `pnpm dev`                    | Start the Vite dev server                                           |
+| `pnpm build`                  | Type-check and build the web app                                    |
+| `pnpm typecheck`              | Type-check all packages                                             |
+| `pnpm lint`                   | Lint all packages                                                   |
+| `pnpm lint:fix`               | Lint and auto-fix all packages                                      |
+| `pnpm test`                   | Type-check the web app (no unit tests yet)                          |
+| `pnpm --filter web soundfont` | Rebuild the SF3 from the original SF2 (needs ffmpeg with libvorbis) |
 
 ## Project Structure
 
@@ -50,7 +51,7 @@ packages/ui/            # Shared shadcn/ui components (not used by the app)
 
 ## Credits
 
-- The SoundFont is A320U.sf2 by Milton Paredes (GPL-2.0), the same pinned file [signal](https://github.com/ryohey/signal) uses as "Signal Factory Sound". It is loaded at runtime, not stored in this repository.
+- The SoundFont is A320U.sf2 by Milton Paredes (GPL-2.0), the same pinned file [signal](https://github.com/ryohey/signal) uses as "Signal Factory Sound". This repository stores and serves a re-encoded copy, `apps/web/src/audio/a320u.sf3gz`, made by `apps/web/scripts/build-soundfont.mjs`; its notice is [`apps/web/public/soundfont-license.txt`](apps/web/public/soundfont-license.txt).
 - Type is [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif) and [Geist](https://vercel.com/font), both under the SIL Open Font License.
 - Scaffolded from [Monorepo-Template](https://github.com/withxat/Monorepo-Template).
 

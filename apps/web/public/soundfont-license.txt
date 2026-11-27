@@ -1,0 +1,12 @@
+Midicon's instrument sounds come from A320U.sf2.
+
+Copyright 2005 by Milton Paredes
+Released under the GNU General Public License, version 2
+https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+
+Original file (the copy ryohey/signal ships as "Signal Factory Sound"):
+https://cdn.jsdelivr.net/gh/ryohey/signal@4569a31/public/A320U.sf2
+
+Midicon serves a modified copy: every sample re-encoded as Ogg Vorbis
+(an SF3), then gzipped. The script that makes it from the original is
+apps/web/scripts/build-soundfont.mjs in https://github.com/withxat/midi-con
