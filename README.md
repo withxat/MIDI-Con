@@ -48,7 +48,6 @@ apps/web/
     ├── song/           # MIDI parsing, instrument families, the demo song
     ├── stage/          # three.js stage: lighting, performers, layout, notes
     └── app.tsx         # Page and transport controls
-packages/ui/            # Shared shadcn/ui components (not used by the app)
 ```
 
 ## Credits

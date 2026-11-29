@@ -2,7 +2,6 @@ linkWorkspacePackages: true
 shellEmulator: true
 trustPolicy: no-downgrade
 packages:
-  - packages/*
   - apps/*
 catalogs:
   devtool:

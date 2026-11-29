@@ -4,5 +4,5 @@
 		"rootDir": "."
 	},
 	"include": ["**/*"],
-	"exclude": ["apps/**/*", "packages/**/*"]
+	"exclude": ["apps/**/*"]
 }
