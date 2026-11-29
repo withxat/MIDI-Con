@@ -1,6 +1,6 @@
 # MIDI-Con
 
-🎹 A MIDI theatre for the browser. Drop a MIDI file and a little ensemble walks on stage and plays it, lit by spotlights that follow whoever is playing.
+🎹 A pocket MIDI theatre for the browser. Drop a MIDI file and a little ensemble walks on stage and plays it, lit by spotlights that follow whoever is playing.
 
 The app calls itself **Midicon**.
 
@@ -10,6 +10,8 @@ The app calls itself **Midicon**.
 - **Sound**: [SpessaSynth](https://github.com/spessasus/SpessaSynth) plays the file through a SoundFont in an AudioWorklet.
 - **Sync**: one parser feeds both the sound and the stage, and every frame reads the sequencer's clock, so a performer moves exactly when their note sounds. Per-frame work happens outside React.
 - **Stage**: [three.js](https://threejs.org) `WebGPURenderer` with TSL shaders lights the painted stage (house light, a beam and a pool of light for each performer, contact shadows) and adds bloom. Browsers without WebGPU, or whose GPU device is lost, get the same scene on WebGL 2.
+- **Page**: the stage sits in an arch on a paper page, beside a printed-programme cast list whose names light up as each performer plays. A velvet curtain carries the show's moments: tuning up, the start, a file dragged over the page, the change of set, and the curtain call.
+- **Languages**: English and Chinese, following the browser's language until the reader picks one.
 
 Files can be `.mid`, `.midi`, `.kar`, or `.rmi`, up to 8 MB. On start the stage plays a built-in arrangement of Pachelbel's Canon in D (public domain). Keys: Space plays and pauses, ← and → skip 5 seconds, O opens a file.
 
@@ -33,6 +35,7 @@ The SoundFont ships with the app as a gzipped SF3 (about 1.4 MB, from the 9.3 MB
 | `pnpm lint:fix`               | Lint and auto-fix all packages                                      |
 | `pnpm test`                   | Type-check the web app (no unit tests yet)                          |
 | `pnpm --filter web soundfont` | Rebuild the SF3 from the original SF2 (needs ffmpeg with libvorbis) |
+| `pnpm --filter web ui-font`   | Rebuild the Chinese UI font after changing Chinese copy             |
 
 `apps/web/dist` is a static site. On Cloudflare Pages, `public/_headers` makes the hashed files under `/assets` cache for a year.
 
@@ -47,13 +50,14 @@ apps/web/
     ├── audio/          # SpessaSynth player
     ├── song/           # MIDI parsing, instrument families, the demo song
     ├── stage/          # three.js stage: lighting, performers, layout, notes
-    └── app.tsx         # Page and transport controls
+    ├── i18n.ts         # English and Chinese copy
+    └── app.tsx         # Page: the arch, curtain, programme, and transport
 ```
 
 ## Credits
 
 - The SoundFont is A320U.sf2 by Milton Paredes (GPL-2.0), the same pinned file [signal](https://github.com/ryohey/signal) uses as "Signal Factory Sound". This repository stores and serves a re-encoded copy, `apps/web/src/audio/a320u.sf3gz`, made by `apps/web/scripts/build-soundfont.mjs`; its notice is [`apps/web/public/soundfont-license.txt`](apps/web/public/soundfont-license.txt).
-- Type is [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif) and [Geist](https://vercel.com/font), both under the SIL Open Font License.
+- Type is [Fraunces](https://fonts.google.com/specimen/Fraunces), [Figtree](https://fonts.google.com/specimen/Figtree), and [LXGW WenKai TC](https://github.com/lxgw/LxgwWenkaiTC), all under the SIL Open Font License.
 - Scaffolded from [Monorepo-Template](https://github.com/withxat/Monorepo-Template).
 
 ## Author

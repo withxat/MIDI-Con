@@ -10,17 +10,26 @@ const separatorPattern = /[_-]+/g
 const whitespacePattern = /\s+/g
 const placeholderNamePattern = /^(?:untitled|track ?\d*|sequence ?\d*)$/i
 
+/** Why a file can't go on stage. The page words it in the reader's language. */
+export type SongProblem = 'empty' | 'notMidi' | 'tooLarge' | 'unreadable'
+
+export class SongError extends Error {
+	constructor(readonly problem: SongProblem) {
+		super(problem)
+	}
+}
+
 export function isMidiFile(file: File) {
 	return midiExtensions.some(extension => file.name.toLowerCase().endsWith(extension))
 }
 
-/** Parses a dropped or chosen file. Throws an Error whose message can be shown as is. */
+/** Parses a dropped or chosen file. Throws a `SongError` when it can't. */
 export async function songFromFile(file: File) {
 	if (!isMidiFile(file)) {
-		throw new Error('That isn’t a MIDI file. Try a .mid or .midi file.')
+		throw new SongError('notMidi')
 	}
 	if (file.size > maxFileSize) {
-		throw new Error('That file is over 8 MB, too large for a MIDI file.')
+		throw new SongError('tooLarge')
 	}
 
 	let midi: BasicMIDI
@@ -28,7 +37,7 @@ export async function songFromFile(file: File) {
 		midi = BasicMIDI.fromArrayBuffer(await file.arrayBuffer(), file.name)
 	}
 	catch {
-		throw new Error('That file couldn’t be read as MIDI.')
+		throw new SongError('unreadable')
 	}
 
 	const fileTitle = file.name.replace(extensionPattern, '').replaceAll(separatorPattern, ' ').replaceAll(whitespacePattern, ' ').trim()
@@ -37,7 +46,7 @@ export async function songFromFile(file: File) {
 
 	const song = readSong(midi, title)
 	if (song.performers.length === 0) {
-		throw new Error('That MIDI file has no notes to play.')
+		throw new SongError('empty')
 	}
 	return song
 }

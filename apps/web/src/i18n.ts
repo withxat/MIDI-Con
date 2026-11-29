@@ -1,0 +1,152 @@
+import type { InstrumentCategory } from './song/instruments'
+import type { SongProblem } from './song/load'
+
+export type Lang = 'en' | 'zh'
+
+/** What the programme says the show is doing. */
+export type Act = 'ended' | 'loading' | 'paused' | 'playing' | 'ready'
+
+const en = {
+	act: {
+		ended: 'Curtain call',
+		loading: 'Tuning up',
+		paused: 'Intermission',
+		playing: 'Now playing',
+		ready: 'Up next',
+	} satisfies Record<Act, string>,
+	cast: 'The cast',
+	curtain: {
+		another: 'Another song',
+		bravo: 'Bravo!',
+		drop: 'Let go to start the show',
+		encore: 'Encore',
+		failed: 'The instruments never arrived',
+		inPlace: (count: number) => (count === 1 ? 'The soloist is in place' : `${count} performers in place`),
+		orDrop: 'or drop your own MIDI anywhere',
+		reload: 'Reload',
+		start: 'Start the show',
+		switching: 'Changing the set',
+		tuning: 'Tuning up',
+	},
+	demo: { byline: 'Johann Pachelbel', title: 'Canon in D' },
+	dropAnywhere: 'Drop a MIDI anywhere on the page',
+	formats: '.mid · .midi · .kar · .rmi',
+	instruments: {
+		bass: 'Bass',
+		brass: 'Brass',
+		choir: 'Voices',
+		ethnic: 'World',
+		flute: 'Flute',
+		guitar: 'Guitar',
+		mallet: 'Mallets',
+		organ: 'Organ',
+		percussion: 'Drums',
+		piano: 'Piano',
+		reed: 'Reeds',
+		strings: 'Strings',
+		synth: 'Synth',
+	} satisfies Record<InstrumentCategory, string>,
+	keys: { open: 'open', play: 'play', skip: 'skip', space: 'Space' },
+	language: 'Language',
+	open: 'Open a MIDI',
+	openShort: 'Open',
+	pageTitle: 'Midicon — a pocket MIDI theatre',
+	performers: (count: number) => (count === 1 ? '1 performer' : `${count} performers`),
+	problems: {
+		empty: 'That MIDI file has no notes to play.',
+		notMidi: 'That isn’t a MIDI file. Try a .mid or .midi.',
+		tooLarge: 'That file is over 8 MB, too large for a MIDI file.',
+		unreadable: 'That file couldn’t be read as MIDI.',
+	} satisfies Record<SongProblem, string>,
+	tagline: 'a pocket MIDI theatre',
+	transport: {
+		loading: (percent: number) => `Loading instruments, ${percent}%`,
+		pause: 'Pause',
+		play: 'Play',
+		replay: 'Play again',
+		seek: 'Seek',
+	},
+}
+
+export type Messages = typeof en
+
+const zh: Messages = {
+	act: {
+		ended: '谢幕',
+		loading: '调音中',
+		paused: '中场休息',
+		playing: '正在上演',
+		ready: '即将开演',
+	},
+	cast: '演出阵容',
+	curtain: {
+		another: '换一首',
+		bravo: '谢谢聆听',
+		drop: '松手，开演',
+		encore: '再来一遍',
+		failed: '乐器没能送到',
+		inPlace: count => (count === 1 ? '独奏者已就位' : `${count} 位乐手已就位`),
+		orDrop: '也可以把你的 MIDI 拖进来',
+		reload: '刷新试试',
+		start: '开演',
+		switching: '换场中',
+		tuning: '乐手们正在调音',
+	},
+	demo: { byline: '约翰·帕赫贝尔', title: 'D 大调卡农' },
+	dropAnywhere: '把 MIDI 拖到页面任意位置',
+	formats: '.mid · .midi · .kar · .rmi',
+	instruments: {
+		bass: '贝斯',
+		brass: '铜管',
+		choir: '人声',
+		ethnic: '民乐',
+		flute: '长笛',
+		guitar: '吉他',
+		mallet: '木琴',
+		organ: '管风琴',
+		percussion: '鼓',
+		piano: '钢琴',
+		reed: '簧管',
+		strings: '弦乐',
+		synth: '合成器',
+	},
+	keys: { open: '选曲', play: '播放', skip: '快退快进', space: '空格' },
+	language: '语言',
+	open: '选一首 MIDI',
+	openShort: '选曲',
+	pageTitle: 'Midicon · MIDI 小剧场',
+	performers: count => `${count} 位乐手`,
+	problems: {
+		empty: '这个 MIDI 里没有能演奏的音符。',
+		notMidi: '这不是 MIDI 文件，试试 .mid 或 .midi。',
+		tooLarge: '文件超过 8 MB，对 MIDI 来说太大了。',
+		unreadable: '这个文件没法当作 MIDI 读取。',
+	},
+	tagline: 'MIDI 小剧场',
+	transport: {
+		loading: percent => `正在加载乐器，${percent}%`,
+		pause: '暂停',
+		play: '播放',
+		replay: '重播',
+		seek: '进度',
+	},
+}
+
+export const messages: Record<Lang, Messages> = { en, zh }
+
+const storageKey = 'midicon:lang'
+
+/** The reader's earlier choice, else their browser's first language. */
+export function initialLang(): Lang {
+	const saved = localStorage.getItem(storageKey)
+	if (saved === 'en' || saved === 'zh') {
+		return saved
+	}
+	return (navigator.languages[0] ?? navigator.language).toLowerCase().startsWith('zh') ? 'zh' : 'en'
+}
+
+export function applyLang(lang: Lang) {
+	localStorage.setItem(storageKey, lang)
+	document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
+	document.title = messages[lang].pageTitle
+}

@@ -2,7 +2,7 @@ import type { BasicMIDI } from 'spessasynth_core'
 
 import type { InstrumentCategory } from './instruments'
 
-import { categorize, instrumentById, instruments } from './instruments'
+import { categorize, instruments } from './instruments'
 
 export interface Note {
 	end: number
@@ -145,11 +145,6 @@ export function readSong(midi: BasicMIDI, title: string, byline = ''): Song {
 		performers,
 		title,
 	}
-}
-
-export function performerLabel(performer: Performer): string {
-	const { label } = instrumentById[performer.category]
-	return performer.parts > 1 ? `${label} ×${performer.parts}` : label
 }
 
 function push<K, V>(map: Map<K, V[]>, key: K, value: V) {

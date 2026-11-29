@@ -1,5 +1,6 @@
 import type { Node, Texture, UniformNode } from 'three/webgpu'
 
+import type { InstrumentCategory } from '../song/instruments'
 import type { Performer, Song } from '../song/song'
 
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
@@ -7,7 +8,6 @@ import { clamp, color, dot, float, Fn, length, Loop, mix, pass, smoothstep, text
 import { Color, Mesh, MeshBasicNodeMaterial, OrthographicCamera, PlaneGeometry, RenderPipeline, Scene, SRGBColorSpace, TextureLoader, Vector4, WebGPURenderer } from 'three/webgpu'
 
 import { instrumentById } from '../song/instruments'
-import { performerLabel } from '../song/song'
 import { getArtwork } from './artwork'
 import { lamps, layoutStage } from './layout'
 import { NoteParticles } from './notes'
@@ -44,11 +44,12 @@ const idleSlot = slotCount - 1
 const tungsten = new Color(1, 0.84, 0.64)
 const springStep = 1 / 120
 
-/** Image area that must stay on screen, so performers and lamps are never cropped. */
-const framing = {
-	landscape: { u: [0.06, 0.94], v: [0.08, 0.9] },
-	portrait: { u: [0.13, 0.87], v: [0.09, 0.9] },
-} as const
+/**
+ * The part of the painting to keep in view: the lamps, and every place a
+ * performer can stand. The page sizes the stage's window close to this
+ * shape, so little else is cropped.
+ */
+const focus = { u: [0.08, 0.92], v: [0.05, 0.9] } as const
 
 interface Actor {
 	accent: Color
@@ -62,7 +63,6 @@ interface Actor {
 	/** Sprite height in world units. */
 	height: number
 	heldUntil: number
-	label: HTMLElement
 	lamp: { u: number, v: number }
 	lastEmit: number
 	leaving: boolean
@@ -70,7 +70,6 @@ interface Actor {
 	mesh: Mesh
 	performer: Performer
 	presence: number
-	row: 'back' | 'front'
 	seed: number
 	u: number
 	v: number
@@ -105,7 +104,6 @@ export class Stage {
 	private readonly camera = new OrthographicCamera()
 	private clock: () => number = () => 0
 	private readonly house = uniform(0)
-	private readonly labels: HTMLElement
 	private lastFrame = performance.now()
 	private lastTime = 0
 	private readonly lampSlots = Array.from({ length: slotCount }, () => new Vector4())
@@ -117,12 +115,10 @@ export class Stage {
 	private readonly scene = new Scene()
 	private song: null | Song = null
 	private readonly spotSlots = Array.from({ length: slotCount }, () => new Vector4())
-	private view = { height: 1, pixelsPerUnit: 1, width: 1, x: 0, y: 0 }
 	private zoom = 1
 
-	private constructor(renderer: WebGPURenderer, backdrop: Texture, labels: HTMLElement) {
+	private constructor(renderer: WebGPURenderer, backdrop: Texture) {
 		this.renderer = renderer
-		this.labels = labels
 		this.camera.position.z = 10
 		this.scene.add(this.createBackdrop(backdrop), this.notes.object)
 
@@ -140,11 +136,11 @@ export class Stage {
 
 	/**
 	 * Adds a canvas to `container` and renders into it, with WebGPU where the
-	 * browser has it and WebGL 2 otherwise. Performer names go into `labels`.
+	 * browser has it and WebGL 2 otherwise.
 	 * `onLost` is called if the GPU device is lost later (a driver reset or a
 	 * GPU process crash), after which this stage draws nothing.
 	 */
-	static async create(container: HTMLElement, labels: HTMLElement, { forceWebGL = false, onLost }: { forceWebGL?: boolean, onLost: () => void }) {
+	static async create(container: HTMLElement, { forceWebGL = false, onLost }: { forceWebGL?: boolean, onLost: () => void }) {
 		const canvas = document.createElement('canvas')
 		canvas.style.display = 'block'
 		canvas.style.width = '100%'
@@ -153,15 +149,21 @@ export class Stage {
 		const renderer = new WebGPURenderer({ antialias: true, canvas, forceWebGL })
 		renderer.onDeviceLost = onLost
 		renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-		renderer.setClearColor(0x050304)
+		renderer.setClearColor(0x1A0B12)
 		const [backdrop] = await Promise.all([loadTexture('/stage.webp'), renderer.init()])
 		canvas.dataset.backend = 'isWebGPUBackend' in renderer.backend ? 'webgpu' : 'webgl2'
-		return new Stage(renderer, backdrop, labels)
+		return new Stage(renderer, backdrop)
 	}
 
 	/** Downloads the artwork for a song's performers ahead of `setSong`. */
 	static preload(song: Song) {
 		return Promise.all(song.performers.map(performer => loadTexture(getArtwork(performer.category).src)))
+	}
+
+	/** How brightly a performer is lit by their own playing, 0-1, or 0 when they aren't on stage. */
+	levelOf(category: InstrumentCategory) {
+		const actor = this.actors.find(candidate => !candidate.leaving && candidate.performer.category === category)
+		return actor ? actor.light * actor.presence : 0
 	}
 
 	setClock(clock: () => number) {
@@ -219,11 +221,6 @@ export class Stage {
 			mesh.renderOrder = Math.round(placement.v * 1000)
 			this.scene.add(mesh)
 
-			const label = document.createElement('span')
-			label.textContent = performerLabel(performer)
-			label.style.setProperty('--accent', instrumentById[performer.category].accent)
-			this.labels.append(label)
-
 			const lamp = lamps.reduce((best, candidate) =>
 				Math.abs(candidate.u - placement.u) < Math.abs(best.u - placement.u) ? candidate : best)
 
@@ -238,7 +235,6 @@ export class Stage {
 				fade,
 				height,
 				heldUntil: -Infinity,
-				label,
 				lamp,
 				lastEmit: -Infinity,
 				leaving: false,
@@ -246,7 +242,6 @@ export class Stage {
 				mesh,
 				performer,
 				presence: 0,
-				row: placement.row,
 				seed: Math.random() * Math.PI * 2,
 				u: placement.u,
 				v: placement.v,
@@ -272,9 +267,6 @@ export class Stage {
 		this.pipeline.dispose()
 		this.renderer.dispose()
 		this.renderer.domElement.remove()
-		for (const actor of this.actors) {
-			actor.label.remove()
-		}
 	}
 
 	/** The backdrop, lit by a shader: house light, a pool and a beam for each performer, and their shadows. */
@@ -319,10 +311,7 @@ export class Stage {
 
 			const warm = color(tungsten)
 			const light = vec3(house).add(warm.mul(pool.mul(1.7)))
-			const lit = texture(map, st).rgb.mul(light).mul(shadow).add(warm.mul(haze.mul(0.3)))
-			// Dissolve the painting's edges into the dark around it.
-			const edge = smoothstep(0, 0.06, st.x).mul(falloff(0.94, 1, st.x)).mul(smoothstep(0, 0.05, st.y)).mul(falloff(0.95, 1, st.y))
-			return lit.mul(edge)
+			return texture(map, st).rgb.mul(light).mul(shadow).add(warm.mul(haze.mul(0.3)))
 		})
 
 		const material = new MeshBasicNodeMaterial({ depthWrite: false })
@@ -354,7 +343,6 @@ export class Stage {
 				actor.mesh.removeFromParent()
 				actor.mesh.geometry.dispose()
 				;(actor.mesh.material as MeshBasicNodeMaterial).dispose()
-				actor.label.remove()
 				return false
 			}
 			return true
@@ -426,7 +414,6 @@ export class Stage {
 		this.zoom = ease(this.zoom, 1 + progress * 0.06, 1.2)
 		this.camera.zoom = this.zoom
 		this.camera.updateProjectionMatrix()
-		this.placeLabels()
 
 		this.pipeline.render()
 	}
@@ -471,48 +458,21 @@ export class Stage {
 		}
 	}
 
-	private placeLabels() {
-		const { height, pixelsPerUnit, width, x, y } = this.view
-		const scale = pixelsPerUnit * this.zoom
-		for (const actor of this.actors) {
-			const left = ((actor.u - 0.5) * stageAspect - x) * scale + width / 2
-			const above = actor.row === 'back'
-			const anchor = 0.5 - actor.v + (above ? actor.height * 1.02 : 0)
-			const top = (y - anchor) * scale + height / 2
-			actor.label.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) translate(-50%, ${above ? 'calc(-100% - 0.25rem)' : '0.55rem'})`
-			// Labels brighten while their performer plays.
-			actor.label.style.opacity = actor.leaving ? '0' : (actor.presence * (0.6 + 0.4 * Math.min(1, actor.light * 1.5))).toFixed(2)
-		}
-	}
-
 	private resize(width: number, height: number) {
 		if (width === 0 || height === 0) {
 			return
 		}
 		this.renderer.setSize(width, height, false)
-		const frame = width >= height ? framing.landscape : framing.portrait
-		const frameWidth = (frame.u[1] - frame.u[0]) * stageAspect
-		const frameHeight = frame.v[1] - frame.v[0]
-		// Fill the screen with the painting where possible, but never crop the framed area.
-		const cover = Math.max(width / stageAspect, height)
-		const pixelsPerUnit = Math.min(cover, width / frameWidth, height / frameHeight)
+		const focusWidth = (focus.u[1] - focus.u[0]) * stageAspect
+		const focusHeight = focus.v[1] - focus.v[0]
+		// Fit the focus area, but always fill the window with painting: its edge is never shown.
+		const pixelsPerUnit = Math.max(Math.min(width / focusWidth, height / focusHeight), width / stageAspect, height)
 		const viewWidth = width / pixelsPerUnit
 		const viewHeight = height / pixelsPerUnit
+		const keepInside = (centre: number, view: number, size: number) => Math.min(size / 2 - view / 2, Math.max(view / 2 - size / 2, centre))
+		const x = keepInside(((focus.u[0] + focus.u[1]) / 2 - 0.5) * stageAspect, viewWidth, stageAspect)
+		const y = keepInside(0.5 - (focus.v[0] + focus.v[1]) / 2, viewHeight, 1)
 
-		let x = ((frame.u[0] + frame.u[1]) / 2 - 0.5) * stageAspect
-		let y = 0.5 - (frame.v[0] + frame.v[1]) / 2
-		if (viewWidth < stageAspect) {
-			x = Math.min(stageAspect / 2 - viewWidth / 2, Math.max(-stageAspect / 2 + viewWidth / 2, x))
-		}
-		if (viewHeight < 1) {
-			y = Math.min(0.5 - viewHeight / 2, Math.max(-0.5 + viewHeight / 2, y))
-		}
-		else if (width < height) {
-			// Tall screens: lift the stage a little, so it sits midway between the header and the title below it.
-			y = -(viewHeight - 1) * 0.16
-		}
-
-		this.view = { height, pixelsPerUnit, width, x, y }
 		this.camera.left = x - viewWidth / 2
 		this.camera.right = x + viewWidth / 2
 		this.camera.top = y + viewHeight / 2

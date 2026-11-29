@@ -9,11 +9,13 @@
 		"typecheck": "tsc --noEmit",
 		"lint": "eslint",
 		"test": "tsc --noEmit",
-		"soundfont": "node scripts/build-soundfont.mjs"
+		"soundfont": "node scripts/build-soundfont.mjs",
+		"ui-font": "node scripts/build-ui-font.mjs"
 	},
 	"dependencies": {
-		"@fontsource-variable/geist": "^5.3.0",
-		"@fontsource/instrument-serif": "^5.3.0",
+		"@fontsource-variable/figtree": "^5.3.0",
+		"@fontsource-variable/fraunces": "^5.3.0",
+		"@fontsource/lxgw-wenkai-tc": "^5.3.1",
 		"react": "catalog:react",
 		"react-dom": "catalog:react",
 		"spessasynth_core": "4.4.12",
@@ -28,6 +30,7 @@
 		"@vitejs/plugin-react": "^6.3.0",
 		"@withxat/eslint-config": "catalog:devtool",
 		"eslint": "catalog:devtool",
+		"subset-font": "^2.9.0",
 		"tailwindcss": "catalog:tailwind",
 		"typescript": "catalog:devtool",
 		"vite": "^8.4.0"

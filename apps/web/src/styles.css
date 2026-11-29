@@ -1,43 +1,72 @@
 @import 'tailwindcss';
-@import '@fontsource/instrument-serif/400.css';
-@import '@fontsource/instrument-serif/400-italic.css';
-@import '@fontsource-variable/geist/wght.css';
+@import '@fontsource-variable/fraunces/full.css';
+@import '@fontsource-variable/fraunces/full-italic.css';
+@import '@fontsource-variable/figtree/wght.css';
+/* The page's own Chinese copy, in one small file (scripts/build-ui-font.mjs). */
+@import './fonts/wenkai-ui.css';
+/* Any other Chinese, such as a song's title: unicode-range slices, downloaded only when shown. */
+@import '@fontsource/lxgw-wenkai-tc/400.css';
 
 @theme {
-	--color-ink: #050304;
-	--color-ivory: #f6efe3;
-	--color-gold: #f0c46e;
+	--color-paper: #f7eee8;
+	--color-paper-deep: #efe1d8;
+	--color-ink: #3a1c29;
+	--color-rose: #cf4a72;
+	--color-blush: #f5c4d0;
+	--color-gold: #c39a52;
+	--color-champagne: #f7e2b8;
+	--color-velvet: #5c0f2b;
 
-	--font-display: 'Instrument Serif', 'Songti SC', 'Noto Serif CJK SC', Georgia, serif;
-	--font-sans:
-		'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
-		sans-serif;
+	--font-display: 'Fraunces Variable', 'Midicon WenKai', 'LXGW WenKai TC', 'Songti SC', serif;
+	--font-display--font-variation-settings: 'SOFT' 100, 'WONK' 1;
+	--font-sans: 'Figtree Variable', 'Midicon WenKai', 'LXGW WenKai TC', 'PingFang SC', system-ui, sans-serif;
 
 	--ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+	--ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
 	--animate-enter: enter 900ms var(--ease-out-quint) both;
-	--animate-breathe: breathe 2.4s ease-in-out infinite;
+	--animate-beat: beat 1.6s ease-in-out infinite;
+	--animate-twinkle: twinkle 3.6s ease-in-out infinite;
 
 	@keyframes enter {
 		from {
 			opacity: 0;
-			filter: blur(6px);
-			transform: translateY(14px);
+			filter: blur(5px);
+			transform: translateY(10px);
 		}
 	}
 
-	@keyframes breathe {
+	@keyframes twinkle {
+		0%,
+		100% {
+			opacity: 0.9;
+			transform: scale(1) rotate(0deg);
+		}
 		50% {
 			opacity: 0.35;
+			transform: scale(0.6) rotate(45deg);
+		}
+	}
+
+	@keyframes beat {
+		0%,
+		100% {
+			transform: scale(1);
+		}
+		15% {
+			transform: scale(1.45);
+		}
+		30% {
+			transform: scale(1);
 		}
 	}
 }
 
 @layer base {
 	:root {
-		color-scheme: dark;
-		color: var(--color-ivory);
-		background: var(--color-ink);
+		color-scheme: light;
+		color: var(--color-ink);
+		background: var(--color-paper);
 		font-family: var(--font-sans);
 		font-synthesis: none;
 		-webkit-font-smoothing: antialiased;
@@ -49,76 +78,251 @@
 	}
 
 	:focus-visible {
-		outline: 1.5px solid var(--color-gold);
+		outline: 1.5px solid var(--color-rose);
 		outline-offset: 3px;
 	}
 }
 
 /*
- * Seek bar: a hairline that fills with gold up to `--progress` (0-1) and
- * thickens under the pointer. Its hit area is taller than the line.
+ * The page: the stage's arch beside a programme in landscape, and stacked
+ * above it in portrait. The arch takes all the room the programme leaves.
+ */
+@utility theatre {
+	--programme: clamp(16rem, 27vw, 23rem);
+	--arch-aspect: 1.235;
+	--arch-height: min(100dvh - 13rem, (100vw - 9rem - var(--programme)) / var(--arch-aspect));
+
+	display: grid;
+	grid-template-areas:
+		'arch programme'
+		'transport programme';
+	grid-template-columns: calc(var(--arch-height) * var(--arch-aspect)) var(--programme);
+	/* Fixed rows: a long cast list never pushes the stage around. */
+	grid-template-rows: var(--arch-height) 3.25rem;
+	place-content: center;
+	gap: 1.75rem 3.5rem;
+	min-height: 0;
+	padding: 0.5rem 2.5rem 2rem;
+
+	@media (orientation: portrait) {
+		--arch-aspect: 0.95;
+		--arch-height: min((100vw - 2.5rem) / var(--arch-aspect), 100dvh - 23rem);
+
+		grid-template-areas: 'arch' 'programme' 'transport';
+		grid-template-columns: calc(var(--arch-height) * var(--arch-aspect));
+		grid-template-rows: auto minmax(0, 1fr) auto;
+		align-content: stretch;
+		gap: 1.5rem;
+		padding: 1.25rem 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+	}
+}
+
+/* A performer's line in the cast list. The page sets `--level` (0-1) every frame while they play. */
+@utility cast-row {
+	--level: 0;
+	--tone: color-mix(in oklab, var(--accent), var(--color-ink) 38%);
+
+	& [data-part='dot'] {
+		background: var(--tone);
+		box-shadow: 0 0 calc(var(--level) * 14px) calc(var(--level) * 3px) var(--accent);
+		scale: calc(1 + var(--level) * 0.8);
+	}
+	& [data-part='name'] {
+		opacity: calc(0.6 + var(--level) * 0.4);
+	}
+	& [data-part='note'] {
+		color: var(--tone);
+		opacity: var(--level);
+		translate: 0 calc(var(--level) * -5px);
+		rotate: calc(var(--level) * -14deg);
+	}
+}
+
+/*
+ * The stage's window: an arch like a proscenium, with a gilt hairline just
+ * outside it.
+ */
+@utility arch {
+	position: relative;
+	width: calc(var(--arch-height) * var(--arch-aspect));
+	height: var(--arch-height);
+	overflow: hidden;
+	isolation: isolate;
+	border-radius: 50% 50% 20px 20px / 24% 24% 20px 20px;
+	background: #1a0b12;
+	outline: 1px solid rgb(195 154 82 / 0.7);
+	outline-offset: 7px;
+	box-shadow:
+		0 46px 70px -34px rgb(74 18 42 / 0.6),
+		0 18px 28px -18px rgb(74 18 42 / 0.4);
+	transition:
+		outline-color 300ms ease,
+		outline-offset 300ms var(--ease-spring);
+
+	/* Depth inside the frame, drawn over the curtain too. */
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 3;
+		border-radius: inherit;
+		box-shadow:
+			inset 0 0 0 1px rgb(255 226 190 / 0.14),
+			inset 0 0 70px rgb(20 4 10 / 0.5);
+		pointer-events: none;
+	}
+
+	&[data-dropping='true'] {
+		outline: 1.5px dashed var(--color-rose);
+		outline-offset: 12px;
+	}
+}
+
+/*
+ * One half of the velvet curtain. Folds are a repeating gradient, lit from
+ * above the centre seam; a gold fringe runs along the hem.
+ */
+@utility curtain {
+	/* Two fold patterns of different widths, so the drape never looks striped. */
+	--folds:
+		repeating-linear-gradient(90deg, rgb(20 0 8 / 0) 0, rgb(20 0 8 / 0.26) 29px, rgb(20 0 8 / 0) 61px),
+		repeating-linear-gradient(90deg, #5c0f2b 0, #8a2246 10px, #b4446a 17px, #cb5a7e 19px, #8a2246 26px, #5c0f2b 34px);
+	position: absolute;
+	inset-block: 0;
+	z-index: 2;
+	width: 50.5%;
+	background:
+		var(--sheen),
+		linear-gradient(to bottom, rgb(25 3 12 / 0.55), transparent 24%, transparent 80%, rgb(25 3 12 / 0.45)), var(--folds);
+	transition: transform 1000ms cubic-bezier(0.72, 0, 0.16, 1);
+	will-change: transform;
+
+	&[data-side='left'] {
+		--sheen:
+			radial-gradient(120% 70% at 100% 0%, rgb(255 208 165 / 0.34), transparent 62%),
+			linear-gradient(to left, rgb(25 3 12 / 0.5), transparent 6%);
+		left: 0;
+	}
+	&[data-side='right'] {
+		--sheen:
+			radial-gradient(120% 70% at 0% 0%, rgb(255 208 165 / 0.34), transparent 62%),
+			linear-gradient(to right, rgb(25 3 12 / 0.5), transparent 6%);
+		right: 0;
+	}
+	&[data-side='left'][data-open='true'] {
+		transform: translateX(-101%);
+	}
+	&[data-side='right'][data-open='true'] {
+		transform: translateX(101%);
+	}
+
+	&::after {
+		content: '';
+		position: absolute;
+		inset-inline: 0;
+		bottom: 0;
+		height: 17px;
+		background:
+			radial-gradient(circle at 50% 35%, #f6d896 0 2.4px, #b4873a 3px, transparent 3.6px) 0 6px / 12px 11px repeat-x,
+			linear-gradient(to bottom, #e6c073, #a5772f) 0 0 / 100% 5px no-repeat;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition-duration: 300ms;
+	}
+}
+
+/*
+ * A theatre ticket: a notch cut from each long edge, with a perforation
+ * between the stub and the rest. It tilts when you reach for it.
+ */
+@utility ticket {
+	--stub: 2.6rem;
+	--notch: 6px;
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	height: 2.75rem;
+	border-radius: 7px;
+	background: var(--color-rose);
+	color: var(--color-paper);
+	mask:
+		radial-gradient(circle var(--notch) at var(--stub) 0, #0000 97%, #000) top / 100% 51% no-repeat,
+		radial-gradient(circle var(--notch) at var(--stub) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+	transition:
+		transform 380ms var(--ease-spring),
+		background-color 200ms ease;
+
+	&::before {
+		content: '';
+		position: absolute;
+		inset-block: 0.6rem;
+		left: calc(var(--stub) - 0.75px);
+		border-left: 1.5px dashed rgb(255 255 255 / 0.55);
+	}
+	&:hover {
+		background: color-mix(in oklab, var(--color-rose), black 8%);
+		transform: rotate(-3deg) translateY(-2px);
+	}
+	&:active {
+		transform: rotate(-1deg) scale(0.95);
+	}
+}
+
+/*
+ * Seek bar: the played part in rose, and a note head for the thumb that
+ * swells under the pointer. Its hit area is taller than the line.
  */
 @utility scrubber {
 	--fill: calc(var(--progress, 0) * 100%);
-	--track: linear-gradient(to right, var(--color-gold) var(--fill), rgb(246 239 227 / 0.18) var(--fill));
+	--track: linear-gradient(to right, var(--color-rose) var(--fill), rgb(58 28 41 / 0.14) var(--fill));
+	--head: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12'%3E%3Cellipse cx='8' cy='6' rx='6.8' ry='4.5' transform='rotate(-24 8 6)' fill='%233a1c29'/%3E%3C/svg%3E");
 
-	height: 18px;
+	height: 24px;
 	margin: 0;
 	appearance: none;
 	background: transparent;
 	cursor: pointer;
 
 	&::-webkit-slider-runnable-track {
-		height: 2px;
+		height: 3px;
 		border-radius: 999px;
 		background: var(--track);
-		transition: height 160ms ease;
 	}
 	&::-moz-range-track {
-		height: 2px;
+		height: 3px;
 		border-radius: 999px;
 		background: var(--track);
 	}
 	&::-webkit-slider-thumb {
-		width: 10px;
-		height: 10px;
-		margin-top: -4px;
+		width: 16px;
+		height: 12px;
+		margin-top: -4.5px;
 		appearance: none;
 		border: 0;
-		border-radius: 999px;
-		background: var(--color-ivory);
-		opacity: 0;
-		transition: opacity 160ms ease;
+		background: var(--head) center / contain no-repeat;
+		transition: transform 260ms var(--ease-spring);
 	}
 	&::-moz-range-thumb {
-		width: 10px;
-		height: 10px;
+		width: 16px;
+		height: 12px;
 		border: 0;
-		border-radius: 999px;
-		background: var(--color-ivory);
-		opacity: 0;
-	}
-	&:hover::-webkit-slider-runnable-track,
-	&:focus-visible::-webkit-slider-runnable-track {
-		height: 4px;
+		border-radius: 0;
+		background: var(--head) center / contain no-repeat;
 	}
 	&:hover::-webkit-slider-thumb,
 	&:focus-visible::-webkit-slider-thumb {
-		margin-top: -3px;
-		opacity: 1;
-	}
-	&:hover::-moz-range-thumb,
-	&:focus-visible::-moz-range-thumb {
-		opacity: 1;
+		transform: scale(1.35) rotate(-8deg);
 	}
 	&:focus-visible {
 		outline: none;
 	}
 }
 
-/* Fine film grain over the whole frame, so the dark areas read as a theatre rather than flat black. */
+/* Paper fibre over the whole page. */
 @utility grain {
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-	mix-blend-mode: overlay;
-	opacity: 0.07;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.23 0 0 0 0 0.11 0 0 0 0 0.16 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+	opacity: 0.08;
+	mix-blend-mode: multiply;
 }
