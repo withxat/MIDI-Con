@@ -32,7 +32,7 @@ export async function songFromFile(file: File) {
 	}
 
 	const fileTitle = file.name.replace(extensionPattern, '').replaceAll(separatorPattern, ' ').replaceAll(whitespacePattern, ' ').trim()
-	const embedded = midi.getName()?.replaceAll(whitespacePattern, ' ').trim()
+	const embedded = embeddedName(midi)?.replaceAll(whitespacePattern, ' ').trim()
 	const title = embedded && embedded !== file.name && !placeholderNamePattern.test(embedded) ? embedded : fileTitle
 
 	const song = readSong(midi, title)
@@ -40,6 +40,30 @@ export async function songFromFile(file: File) {
 		throw new Error('That MIDI file has no notes to play.')
 	}
 	return song
+}
+
+/**
+ * A MIDI file doesn't say how its name is encoded. Newer tools write UTF-8,
+ * older Chinese files GBK, and Japanese ones Shift_JIS. Valid UTF-8 rarely
+ * happens by accident, so it goes first. Between the other two, keep the
+ * reading with fewer characters that only turn up in a misreading; on a tie,
+ * Shift_JIS, which can't pass for Japanese by accident as often as GBK can
+ * pass for Chinese.
+ */
+function embeddedName(midi: BasicMIDI) {
+	const utf8 = midi.getName('utf-8')
+	if (!utf8?.includes('\uFFFD')) {
+		return utf8
+	}
+	const readings = ['shift_jis', 'gb18030'].map(encoding => midi.getName(encoding) ?? '')
+	return readings.reduce((best, reading) => (misreadings(reading) < misreadings(best) ? reading : best))
+}
+
+/** Replacement characters, half-width katakana, and private-use characters. */
+const misreadingPattern = /[\uE000-\uF8FF\uFF61-\uFF9F\uFFFD]/g
+
+function misreadings(text: string) {
+	return text.match(misreadingPattern)?.length ?? 0
 }
 
 export function demoSong() {
