@@ -10,8 +10,8 @@ const separatorPattern = /[_-]+/g
 const whitespacePattern = /\s+/g
 const placeholderNamePattern = /^(?:untitled|track ?\d*|sequence ?\d*)$/i
 
-/** Why a file can't go on stage. The page words it in the reader's language. */
-export type SongProblem = 'empty' | 'notMidi' | 'tooLarge' | 'unreadable'
+/** Why a song can't go on stage. The page words it in the reader's language. */
+export type SongProblem = 'empty' | 'notMidi' | 'tooLarge' | 'unavailable' | 'unreadable'
 
 export class SongError extends Error {
 	constructor(readonly problem: SongProblem) {

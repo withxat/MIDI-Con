@@ -13,7 +13,7 @@ The app calls itself **Midicon**.
 - **Page**: the stage sits in an arch on a paper page, beside a printed-programme cast list whose names light up as each performer plays. A velvet curtain carries the show's moments: tuning up, the start, a file dragged over the page, the change of set, and the curtain call.
 - **Languages**: English and Chinese, following the browser's language until the reader picks one.
 
-Files can be `.mid`, `.midi`, `.kar`, or `.rmi`, up to 8 MB. On start the stage plays a built-in arrangement of Pachelbel's Canon in D (public domain). Keys: Space plays and pauses, ← and → skip 5 seconds, O opens a file.
+The programme lists eight public-domain pieces: a built-in arrangement of Pachelbel's Canon in D, which opens the show, and seven typesettings from the [Mutopia Project](https://www.mutopiaproject.org) (see Credits). Its last entry opens your own file: `.mid`, `.midi`, `.kar`, or `.rmi`, up to 8 MB, read in the browser and never uploaded. Keys: Space plays and pauses, ← and → skip 5 seconds, O opens the programme.
 
 ## Getting Started
 
@@ -36,6 +36,7 @@ The SoundFont ships with the app as a gzipped SF3 (about 1.4 MB, from the 9.3 MB
 | `pnpm test`                   | Type-check the web app (no unit tests yet)                          |
 | `pnpm --filter web soundfont` | Rebuild the SF3 from the original SF2 (needs ffmpeg with libvorbis) |
 | `pnpm --filter web ui-font`   | Rebuild the Chinese UI font after changing Chinese copy             |
+| `pnpm --filter web songs`     | Download the programme's pieces from Mutopia again (needs unzip)    |
 
 `apps/web/dist` is a static site. On Cloudflare Pages, `public/_headers` makes the hashed files under `/assets` cache for a year.
 
@@ -48,7 +49,7 @@ apps/web/
 │   └── sets/           # Stage backdrops; each visit gets one at random
 └── src/
     ├── audio/          # SpessaSynth player
-    ├── song/           # MIDI parsing, instrument families, the demo song
+    ├── song/           # MIDI parsing, instrument families, the programme's pieces
     ├── stage/          # three.js stage: lighting, performers, layout, notes
     ├── i18n.ts         # English and Chinese copy
     └── app.tsx         # Page: the arch, curtain, programme, and transport
@@ -57,6 +58,7 @@ apps/web/
 ## Credits
 
 - The SoundFont is A320U.sf2 by Milton Paredes (GPL-2.0), the same pinned file [signal](https://github.com/ryohey/signal) uses as "Signal Factory Sound". This repository stores and serves a re-encoded copy, `apps/web/src/audio/a320u.sf3gz`, made by `apps/web/scripts/build-soundfont.mjs`; its notice is [`apps/web/public/soundfont-license.txt`](apps/web/public/soundfont-license.txt).
+- Seven of the programme's pieces are [Mutopia Project](https://www.mutopiaproject.org) typesettings, each marked Public Domain on its Mutopia page: Mozart's Dies irae (Martin Norbäck) and Queen of the Night aria (Deborah Lowrey), the first movement of Beethoven's Symphony No. 5 (Stelios Samelis), Grieg's Anitra's Dance (Deborah Lowrey), Handel's Hallelujah Chorus (Joshua Koo), Joplin's The Entertainer (Chris Sawer), and the Bach/Gounod Ave Maria (Yann Leprince). `apps/web/scripts/build-songs.mjs` downloads them into `apps/web/src/song/library/` and corrects the instruments of four whose MIDI export doesn't match the score.
 - Type is [Fraunces](https://fonts.google.com/specimen/Fraunces), [Figtree](https://fonts.google.com/specimen/Figtree), and [LXGW WenKai TC](https://github.com/lxgw/LxgwWenkaiTC), all under the SIL Open Font License.
 - Scaffolded from [Monorepo-Template](https://github.com/withxat/Monorepo-Template).
 

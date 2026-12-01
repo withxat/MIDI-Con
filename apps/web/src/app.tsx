@@ -1,22 +1,26 @@
 import type { ChangeEvent, CSSProperties, DragEvent, ReactNode } from 'react'
 
 import type { Lang, Messages } from './i18n'
+import type { PieceId } from './song/library'
 import type { SongProblem } from './song/load'
 import type { Song } from './song/song'
 import type { StageMood } from './stage/stage'
 
+import FolderOpen from 'kubai-icons-react/icons/folder-open'
 import Music from 'kubai-icons-react/icons/music'
 import Play from 'kubai-icons-react/icons/play'
 import RotateCcw from 'kubai-icons-react/icons/rotate-ccw'
 import LinePause from 'kubai-icons-react/line/icons/pause'
 import LinePlay from 'kubai-icons-react/line/icons/play'
 import LineRotateCcw from 'kubai-icons-react/line/icons/rotate-ccw'
+import LineX from 'kubai-icons-react/line/icons/x'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Player } from './audio/player'
 import { applyLang, initialLang, messages } from './i18n'
 import { instrumentById } from './song/instruments'
-import { demoSong, isMidiFile, midiExtensions, SongError, songFromFile } from './song/load'
+import { loadPiece, openingSong, pieceIds, pieceOf } from './song/library'
+import { isMidiFile, midiExtensions, SongError, songFromFile } from './song/load'
 import { Stage } from './stage/stage'
 import { useIdle } from './use-idle'
 
@@ -25,7 +29,6 @@ type Status = 'ended' | 'loading' | 'paused' | 'playing' | 'ready'
 /** What the curtain says while it is down. The curtain is up when there is nothing to say. */
 type CurtainCue = 'drop' | 'ended' | 'failed' | 'loading' | 'start' | 'switching'
 
-const demo = demoSong()
 const chromeIdleDelay = 2500
 const noticeDuration = 5000
 /** Matches the curtain's transition, so a new song is swapped in only once the curtain is down. */
@@ -55,7 +58,7 @@ export function App() {
 	const stageHostRef = useRef<HTMLDivElement>(null)
 	const fileInputRef = useRef<HTMLInputElement>(null)
 	const playerRef = useRef<null | Player>(null)
-	const songRef = useRef<Song>(demo)
+	const songRef = useRef<Song>(openingSong)
 	const curtainRef = useRef<CurtainCue | null>('loading')
 	/** Bumped on every new song, so a delayed start for an older song does nothing. */
 	const loadTokenRef = useRef(0)
@@ -63,7 +66,7 @@ export function App() {
 
 	const [lang, setLang] = useState<Lang>(initialLang)
 	const [stage, setStage] = useState<null | Stage>(null)
-	const [song, setSong] = useState<Song>(demo)
+	const [song, setSong] = useState<Song>(openingSong)
 	const [status, setStatus] = useState<Status>('loading')
 	const [progress, setProgress] = useState(0)
 	const [problem, setProblem] = useState<null | SongProblem>(null)
@@ -73,10 +76,11 @@ export function App() {
 	const [awaitingStart, setAwaitingStart] = useState(true)
 	const [switching, setSwitching] = useState(false)
 	const [curtainCall, setCurtainCall] = useState(false)
+	const [playbillOpen, setPlaybillOpen] = useState(false)
 
 	const t = messages[lang]
 	const isIdle = useIdle(chromeIdleDelay)
-	const chromeHidden = isIdle && status === 'playing' && !isDragging
+	const chromeHidden = isIdle && status === 'playing' && !isDragging && !playbillOpen
 
 	const curtain: CurtainCue | null = failed
 		? 'failed'
@@ -234,15 +238,15 @@ export function App() {
 	}, [status])
 
 	/** Brings the curtain down, swaps in the new cast behind it, and raises it on the first note. */
-	const openFile = useCallback(async (file: File, curtainIsDown: boolean) => {
+	const openSong = useCallback(async (arriving: Promise<Song>, curtainIsDown: boolean) => {
 		const token = ++loadTokenRef.current
 		if (curtainIsDown) {
-			// Hold it down while the file is read.
+			// Hold it down while the song is read.
 			setSwitching(true)
 		}
 		let next: Song
 		try {
-			next = await songFromFile(file)
+			next = await arriving
 		}
 		catch (error) {
 			if (token === loadTokenRef.current) {
@@ -290,19 +294,31 @@ export function App() {
 		}
 	}, [])
 
-	const pickFile = useCallback(() => fileInputRef.current?.click(), [])
+	const openPlaybill = useCallback(() => setPlaybillOpen(true), [])
+	const closePlaybill = useCallback(() => setPlaybillOpen(false), [])
+
+	const pickFile = useCallback(() => {
+		setPlaybillOpen(false)
+		fileInputRef.current?.click()
+	}, [])
+
+	const pickPiece = useCallback((id: PieceId) => {
+		setPlaybillOpen(false)
+		void openSong(loadPiece(id), curtainRef.current !== null)
+	}, [openSong])
 
 	const handleFileInput = useCallback((event: ChangeEvent<HTMLInputElement>) => {
 		const file = event.target.files?.[0]
 		event.target.value = ''
 		if (file) {
-			void openFile(file, curtainRef.current !== null)
+			void openSong(songFromFile(file), curtainRef.current !== null)
 		}
-	}, [openFile])
+	}, [openSong])
 
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
-			if (event.metaKey || event.ctrlKey || event.altKey) {
+			// The playbill has the keyboard to itself while it is open.
+			if (playbillOpen || event.metaKey || event.ctrlKey || event.altKey) {
 				return
 			}
 			const target = event.target as HTMLElement
@@ -319,12 +335,12 @@ export function App() {
 				seek((playerRef.current?.currentTime ?? 0) + direction * seekStep)
 			}
 			else if (event.key === 'o') {
-				pickFile()
+				openPlaybill()
 			}
 		}
 		window.addEventListener('keydown', onKeyDown)
 		return () => window.removeEventListener('keydown', onKeyDown)
-	}, [pickFile, seek, togglePlay])
+	}, [openPlaybill, playbillOpen, seek, togglePlay])
 
 	const dragHandlers = {
 		onDragEnter: (event: DragEvent) => {
@@ -354,14 +370,15 @@ export function App() {
 			const files = [...event.dataTransfer.files]
 			const file = files.find(isMidiFile) ?? files[0]
 			if (file) {
-				void openFile(file, true)
+				setPlaybillOpen(false)
+				void openSong(songFromFile(file), true)
 			}
 		},
 	}
 
-	const isDemo = song === demo
-	const title = isDemo ? t.demo.title : song.title
-	const byline = isDemo ? t.demo.byline : song.byline
+	const piece = pieceOf(song)
+	const title = piece ? t.pieces[piece].title : song.title
+	const byline = piece ? t.pieces[piece].byline : song.byline
 	const transportAsleep = curtain === 'loading' || curtain === 'start' || curtain === 'failed'
 
 	return (
@@ -395,7 +412,7 @@ export function App() {
 								max-[359px]:pr-0
 							"
 							aria-label={t.open}
-							onClick={pickFile}
+							onClick={openPlaybill}
 							title={t.dropAnywhere}
 							type="button"
 							data-kubai-trigger
@@ -458,7 +475,7 @@ export function App() {
 								<Curtain
 									cue={curtain}
 									onEncore={() => void play()}
-									onPick={pickFile}
+									onPick={openPlaybill}
 									onStart={() => void play()}
 									performers={song.performers.length}
 									progress={progress}
@@ -492,6 +509,8 @@ export function App() {
 					<Programme byline={byline} song={song} stage={stage} status={status} t={t} title={title} />
 				</div>
 			</div>
+
+			<Playbill current={piece} onClose={closePlaybill} onOwn={pickFile} onPick={pickPiece} open={playbillOpen} t={t} />
 
 			<input
 				accept={[...midiExtensions, 'audio/midi', 'audio/x-midi'].join(',')}
@@ -628,7 +647,16 @@ function Curtain({
 										<Play size={16} trigger="parent" />
 										{t.curtain.start}
 									</button>
-									<p className="mt-[clamp(0.5rem,3.5cqh,1rem)] text-[13px] text-champagne/65">{t.curtain.orDrop}</p>
+									<p className="mt-[clamp(0.5rem,3.5cqh,1rem)] text-[13px] text-champagne/65">
+										<span className="pointer-coarse:hidden">{t.curtain.orDrop}</span>
+										<span className="
+											hidden
+											pointer-coarse:inline
+										"
+										>
+											{t.curtain.orPick}
+										</span>
+									</p>
 								</div>
 							)
 						: null}
@@ -700,6 +728,197 @@ function Curtain({
 				</div>
 			</div>
 		</>
+	)
+}
+
+/** The house repertoire on a printed bill, with a way in for the audience's own file. */
+function Playbill({
+	current,
+	onClose,
+	onOwn,
+	onPick,
+	open,
+	t,
+}: {
+	current: PieceId | undefined
+	onClose: () => void
+	onOwn: () => void
+	onPick: (id: PieceId) => void
+	open: boolean
+	t: Messages
+}) {
+	const dialogRef = useRef<HTMLDialogElement>(null)
+
+	useEffect(() => {
+		const dialog = dialogRef.current!
+		if (open && !dialog.open) {
+			dialog.showModal()
+			// Start on the bill itself, not on its close button.
+			dialog.focus()
+		}
+		else if (!open && dialog.open) {
+			dialog.close()
+		}
+	}, [open])
+
+	return (
+		<dialog
+			aria-labelledby="playbill-heading"
+			className="playbill"
+			// Only the backdrop is the dialog itself; everything printed on the bill is inside it.
+			onClick={event => event.target === event.currentTarget && onClose()}
+			onClose={onClose}
+			ref={dialogRef}
+			tabIndex={-1}
+		>
+			<div className="flex min-h-0 flex-1 flex-col">
+				<header className="
+					flex items-center justify-between gap-4 pt-5 pr-4 pb-3 pl-6
+					low:pt-3 low:pb-1
+				"
+				>
+					<h2 className="flex items-center gap-2.5 font-display text-[1.35rem] leading-none italic" id="playbill-heading">
+						<Sparkle className="size-2.5 text-gold" />
+						{t.playbill.heading}
+					</h2>
+					<button
+						className="
+							grid size-10 place-items-center rounded-full text-ink/55 transition
+							hover:bg-ink/8 hover:text-ink
+						"
+						aria-label={t.playbill.close}
+						onClick={onClose}
+						type="button"
+					>
+						<LineX size={18} />
+					</button>
+				</header>
+				<ol className="
+					min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-2
+					low:grid low:grid-cols-2 low:content-start low:gap-x-2
+				"
+				>
+					{pieceIds.map((id, index) => (
+						<PlaybillPiece current={id === current} id={id} key={id} number={index + 1} onPick={onPick} show={open} t={t} />
+					))}
+				</ol>
+				<footer className="
+					border-t border-dashed border-ink/20 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]
+					low:py-2.5
+				"
+				>
+					<button
+						className="
+							flex w-full items-center gap-3.5 rounded-2xl bg-rose px-4 py-3 text-left text-paper
+							transition duration-300 ease-spring
+							hover:scale-[1.02]
+							active:scale-[0.98]
+						"
+						onClick={onOwn}
+						type="button"
+						data-kubai-trigger
+					>
+						<FolderOpen size={22} trigger="parent" />
+						<span>
+							<span className="block text-[15px] font-semibold">{t.playbill.own}</span>
+							<span className="
+								block text-xs opacity-80
+								low:hidden
+							"
+							>
+								{t.playbill.ownHint}
+							</span>
+						</span>
+					</button>
+				</footer>
+			</div>
+		</dialog>
+	)
+}
+
+/** One line of the playbill. Its cast and length come from the piece itself, read once the bill is opened. */
+function PlaybillPiece({
+	current,
+	id,
+	number,
+	onPick,
+	show,
+	t,
+}: {
+	current: boolean
+	id: PieceId
+	number: number
+	onPick: (id: PieceId) => void
+	show: boolean
+	t: Messages
+}) {
+	const [song, setSong] = useState<null | Song>(null)
+
+	useEffect(() => {
+		if (!show) {
+			return
+		}
+		let cancelled = false
+		// A piece that didn't download says so when it is picked; its line just stays bare.
+		loadPiece(id).then(loaded => !cancelled && setSong(loaded), () => {})
+		return () => {
+			cancelled = true
+		}
+	}, [id, show])
+
+	return (
+		<li>
+			<button
+				className="
+					group flex w-full items-center gap-3.5 rounded-2xl px-3 py-2.5 text-left transition
+					hover:bg-ink/6
+				"
+				aria-current={current || undefined}
+				onClick={() => onPick(id)}
+				type="button"
+			>
+				<span
+					className={`
+						w-6 shrink-0 text-center font-display text-lg italic
+						${current ? 'text-rose' : 'text-gold'}
+					`}
+					aria-hidden="true"
+				>
+					{number}
+				</span>
+				<span className="min-w-0 flex-1">
+					<span className="block truncate font-display text-[1.15rem] leading-tight">{t.pieces[id].title}</span>
+					<span className="mt-0.5 flex items-center gap-2 text-[13px] text-ink/55">
+						<span className="truncate">{t.pieces[id].byline}</span>
+						{current
+							? (
+									<span className="flex shrink-0 items-center gap-1.5 font-medium text-rose">
+										<span aria-hidden="true" className="size-1.5 animate-beat rounded-full bg-rose" />
+										{t.playbill.nowOn}
+									</span>
+								)
+							: null}
+					</span>
+				</span>
+				<span
+					className={`
+						flex shrink-0 flex-col items-end gap-1.5 transition-opacity duration-500
+						${song ? 'opacity-100' : 'opacity-0'}
+					`}
+				>
+					<span className="text-[13px] text-ink/55 tabular-nums">{song ? formatTime(song.duration) : '0:00'}</span>
+					<span aria-label={song ? t.performers(song.performers.length) : undefined} className="flex gap-1" role="img">
+						{song?.performers.map(performer => (
+							<span
+								className="size-1.5 rounded-full cast-dot"
+								key={performer.category}
+								style={{ '--accent': instrumentById[performer.category].accent } as CSSProperties}
+							/>
+						))}
+					</span>
+				</span>
+			</button>
+		</li>
 	)
 }
 

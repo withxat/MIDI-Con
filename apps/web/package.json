@@ -9,6 +9,7 @@
 		"typecheck": "tsc --noEmit",
 		"lint": "eslint",
 		"test": "tsc --noEmit",
+		"songs": "node scripts/build-songs.mjs",
 		"soundfont": "node scripts/build-soundfont.mjs",
 		"ui-font": "node scripts/build-ui-font.mjs"
 	},
