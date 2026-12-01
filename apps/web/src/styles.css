@@ -62,6 +62,16 @@
 	}
 }
 
+/*
+ * The small-screen page: a phone held upright, or any window too short for
+ * the stage to sit above its controls (a phone on its side).
+ */
+@custom-variant compact {
+	@media (orientation: portrait), (orientation: landscape) and (max-height: 520px) {
+		@slot;
+	}
+}
+
 @layer base {
 	:root {
 		/* What the page borrows from the set on stage: the light it spills on the paper, and the curtain's cloth. */
@@ -170,16 +180,48 @@
 	min-height: 0;
 	padding: 0.5rem 2.5rem 2rem;
 
+	/*
+	 * Upright: the programme and transport take the height they need, and the stage gets the rest (see `arch-cell`).
+	 * The stage keeps at least 9rem; a cast too long for what is left scrolls instead.
+	 */
 	@media (orientation: portrait) {
-		--arch-aspect: 0.95;
-		--arch-height: min((100vw - 2.5rem) / var(--arch-aspect), 100dvh - 23rem);
-
 		grid-template-areas: 'arch' 'programme' 'transport';
-		grid-template-columns: calc(var(--arch-height) * var(--arch-aspect));
-		grid-template-rows: auto minmax(0, 1fr) auto;
-		align-content: stretch;
-		gap: 1.5rem;
-		padding: 1.25rem 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(9rem, 1fr) minmax(0, auto) auto;
+		place-content: stretch;
+		gap: 1.25rem;
+		padding: 0.75rem 1rem max(1rem, env(safe-area-inset-bottom));
+	}
+
+	/* A phone on its side: the stage fills the height, and everything else sits beside it. */
+	@media (orientation: landscape) and (max-height: 520px) {
+		--side: env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px);
+		--arch-height: min(100dvh - 4.5rem, (100vw - 18.5rem - (var(--side))) / var(--arch-aspect));
+
+		grid-template-areas:
+			'arch programme'
+			'arch transport';
+		grid-template-columns: calc(var(--arch-height) * var(--arch-aspect)) minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr) auto;
+		place-content: stretch;
+		gap: 0.5rem 1.5rem;
+		padding: 0.5rem 1.25rem 0.75rem;
+	}
+}
+
+/*
+ * The grid cell the arch is centred in. Upright, the cell is whatever height
+ * the page has left, and the arch reads that height back from it.
+ */
+@utility arch-cell {
+	display: grid;
+	grid-area: arch;
+	place-items: center;
+	min-width: 0;
+	min-height: 0;
+
+	@media (orientation: portrait) {
+		container-type: size;
 	}
 }
 
@@ -214,6 +256,14 @@
 	height: var(--arch-height);
 	overflow: hidden;
 	isolation: isolate;
+	/* The curtain's words are sized from the arch (cqw), so they fit a phone's small one. */
+	container-type: size;
+
+	/* Upright: as wide as the page, and as tall as there is room for, from the whole painting (5:4) up to a tall arch. */
+	@media (orientation: portrait) {
+		width: min(100cqw, 125cqh);
+		height: min(100cqh, 100cqw / 0.95);
+	}
 	border-radius: 50% 50% 20px 20px / 24% 24% 20px 20px;
 	background: #1a0b12;
 	outline: 1px solid rgb(195 154 82 / 0.7);
@@ -370,6 +420,11 @@
 	appearance: none;
 	background: transparent;
 	cursor: pointer;
+
+	/* A finger needs more to land on than the hairline track. */
+	@media (pointer: coarse) {
+		height: 44px;
+	}
 
 	&::-webkit-slider-runnable-track {
 		height: 3px;

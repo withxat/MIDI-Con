@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react'
 
-/** True once the pointer and keyboard have been still for `delay` milliseconds. */
+/**
+ * True once the pointer and keyboard have been still for `delay` milliseconds.
+ * Never true on a touch screen: with no pointer at rest there, stillness says nothing about the audience.
+ */
 export function useIdle(delay: number): boolean {
 	const [isIdle, setIsIdle] = useState(false)
 
 	useEffect(() => {
+		if (!window.matchMedia('(hover: hover)').matches) {
+			return
+		}
 		let timer = window.setTimeout(setIsIdle, delay, true)
 		const wake = () => {
 			setIsIdle(false)

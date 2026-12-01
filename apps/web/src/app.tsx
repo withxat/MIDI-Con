@@ -374,10 +374,10 @@ export function App() {
 		>
 			<div aria-hidden="true" className="pointer-events-none absolute inset-0 grain" />
 
-			<div className="relative grid h-full grid-rows-[auto_minmax(0,1fr)]">
+			<div className="relative grid h-full grid-rows-[auto_minmax(0,1fr)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
 				<header className="
 					flex items-center justify-between gap-4 px-10 pt-6
-					portrait:px-5 portrait:pt-4
+					compact:gap-2 compact:px-4 compact:pt-3
 				"
 				>
 					<Wordmark t={t} />
@@ -389,15 +389,29 @@ export function App() {
 						inert={chromeHidden}
 					>
 						<LanguageSwitch lang={lang} onChange={setLang} t={t} />
-						<button className="ticket pr-4.5 text-sm font-semibold" onClick={pickFile} title={t.dropAnywhere} type="button" data-kubai-trigger>
+						<button
+							className="
+								ticket pr-4.5 text-sm font-semibold
+								max-[359px]:pr-0
+							"
+							aria-label={t.open}
+							onClick={pickFile}
+							title={t.dropAnywhere}
+							type="button"
+							data-kubai-trigger
+						>
 							<span className="grid w-(--stub) place-items-center">
 								<Music size={16} trigger="parent" />
 							</span>
-							<span className="pl-3.5">
-								<span className="portrait:hidden">{t.open}</span>
+							<span className="
+								pl-3.5
+								max-[359px]:hidden
+							"
+							>
+								<span className="compact:hidden">{t.open}</span>
 								<span className="
 									hidden
-									portrait:inline
+									compact:inline
 								"
 								>
 									{t.openShort}
@@ -409,55 +423,57 @@ export function App() {
 
 				<div className="theatre">
 					{/* `isolate` keeps the glows behind the arch but in front of the page's paper. */}
-					<div className="relative isolate [grid-area:arch]">
-						<div
-							aria-hidden="true"
-							className="pointer-events-none absolute inset-[-14%] -z-10 rounded-full bg-[radial-gradient(closest-side,var(--glow-rest),transparent)]"
-						/>
-						{/* Stage light spilling onto the paper while the show is on. */}
-						<div
-							className={`
-								pointer-events-none absolute inset-[-20%] -z-10 bg-[radial-gradient(closest-side,var(--glow-play)_55%,transparent)] transition-opacity duration-1400 ease-out-quint
-								${status === 'playing' && curtain === null ? 'opacity-100' : 'opacity-0'}
-							`}
-							aria-hidden="true"
-						/>
-						<Sparkle className="
-							absolute -top-9 left-1/2 size-4.5 -translate-x-1/2 animate-twinkle text-gold
-							portrait:hidden
-						"
-						/>
-						{/* In portrait the arch nearly fills the width, so these move up beside its shoulders. */}
-						<Sparkle className="
-							absolute top-[13%] -right-7 size-3 animate-twinkle text-gold [animation-delay:-1.4s]
-							portrait:top-[2%] portrait:right-2
-						"
-						/>
-						<Sparkle className="
-							absolute bottom-[24%] -left-7 size-2.5 animate-twinkle text-gold [animation-delay:-2.4s]
-							portrait:top-[7%] portrait:bottom-auto portrait:left-3
-						"
-						/>
-						<div className="arch" data-dropping={isDragging}>
-							<div aria-hidden="true" className="absolute inset-0" ref={stageHostRef} />
-							<Curtain
-								cue={curtain}
-								onEncore={() => void play()}
-								onPick={pickFile}
-								onStart={() => void play()}
-								performers={song.performers.length}
-								progress={progress}
-								t={t}
+					<div className="arch-cell">
+						<div className="relative isolate">
+							<div
+								aria-hidden="true"
+								className="pointer-events-none absolute inset-[-14%] -z-10 rounded-full bg-[radial-gradient(closest-side,var(--glow-rest),transparent)]"
 							/>
-						</div>
-						<div aria-live="polite" className="pointer-events-none absolute inset-x-0 top-[11%] z-10 flex justify-center px-6">
-							{problem
-								? (
-										<p className="animate-enter rounded-full bg-ink px-4.5 py-2.5 text-[13px] text-paper shadow-[0_14px_30px_-14px_rgb(20_4_10/0.9)]">
-											{t.problems[problem]}
-										</p>
-									)
-								: null}
+							{/* Stage light spilling onto the paper while the show is on. */}
+							<div
+								className={`
+									pointer-events-none absolute inset-[-20%] -z-10 bg-[radial-gradient(closest-side,var(--glow-play)_55%,transparent)] transition-opacity duration-1400 ease-out-quint
+									${status === 'playing' && curtain === null ? 'opacity-100' : 'opacity-0'}
+								`}
+								aria-hidden="true"
+							/>
+							<Sparkle className="
+								absolute -top-9 left-1/2 size-4.5 -translate-x-1/2 animate-twinkle text-gold
+								compact:hidden
+							"
+							/>
+							{/* In portrait the arch nearly fills the width, so these move up beside its shoulders. */}
+							<Sparkle className="
+								absolute top-[13%] -right-7 size-3 animate-twinkle text-gold [animation-delay:-1.4s]
+								compact:top-[2%] compact:right-2
+							"
+							/>
+							<Sparkle className="
+								absolute bottom-[24%] -left-7 size-2.5 animate-twinkle text-gold [animation-delay:-2.4s]
+								compact:top-[7%] compact:bottom-auto compact:left-3
+							"
+							/>
+							<div className="arch" data-dropping={isDragging}>
+								<div aria-hidden="true" className="absolute inset-0" ref={stageHostRef} />
+								<Curtain
+									cue={curtain}
+									onEncore={() => void play()}
+									onPick={pickFile}
+									onStart={() => void play()}
+									performers={song.performers.length}
+									progress={progress}
+									t={t}
+								/>
+							</div>
+							<div aria-live="polite" className="pointer-events-none absolute inset-x-0 top-[11%] z-10 flex justify-center px-6">
+								{problem
+									? (
+											<p className="animate-enter rounded-full bg-ink px-4.5 py-2.5 text-[13px] text-paper shadow-[0_14px_30px_-14px_rgb(20_4_10/0.9)]">
+												{t.problems[problem]}
+											</p>
+										)
+									: null}
+							</div>
 						</div>
 					</div>
 
@@ -497,7 +513,7 @@ function Wordmark({ t }: { t: Messages }) {
 			</p>
 			<p className="
 				text-[13px] text-ink/55
-				portrait:hidden
+				compact:hidden
 			"
 			>
 				{t.tagline}
@@ -509,11 +525,19 @@ function Wordmark({ t }: { t: Messages }) {
 function LanguageSwitch({ lang, onChange, t }: { lang: Lang, onChange: (lang: Lang) => void, t: Messages }) {
 	const options: Array<[Lang, string]> = [['zh', '中'], ['en', 'EN']]
 	return (
-		<div aria-label={t.language} className="flex h-9 items-center rounded-full border border-ink/12 bg-paper/70 p-1 text-[13px]" role="group">
+		<div
+			className="
+				flex h-9 items-center rounded-full border border-ink/12 bg-paper/70 p-1 text-[13px]
+				pointer-coarse:h-11
+			"
+			aria-label={t.language}
+			role="group"
+		>
 			{options.map(([code, label]) => (
 				<button
 					className={`
 						h-7 min-w-8 rounded-full px-2.5 font-medium transition duration-200
+						pointer-coarse:h-9 pointer-coarse:min-w-10
 						${lang === code
 					? 'bg-ink text-paper'
 					: `
@@ -566,7 +590,7 @@ function Curtain({
 			<div className="curtain" data-open={isUp} data-side="right" />
 			<div
 				className={`
-					absolute inset-0 z-4 grid place-items-center px-8 pt-[12%] text-center text-champagne transition-opacity
+					absolute inset-0 z-4 grid place-items-center px-[min(2rem,6cqw)] pt-[10cqh] text-center text-champagne transition-opacity
 					[text-shadow:0_2px_18px_rgb(40_4_18/0.7)]
 					${isUp ? 'pointer-events-none opacity-0 duration-300' : 'opacity-100 delay-300 duration-500'}
 				`}
@@ -576,7 +600,7 @@ function Curtain({
 					{shown === 'loading'
 						? (
 								<div className="animate-enter">
-									<p className="font-display text-[clamp(1.6rem,3vw,2.4rem)] leading-tight">{t.curtain.tuning}</p>
+									<p className="font-display text-[clamp(1.2rem,6.5cqw,2.4rem)] leading-tight">{t.curtain.tuning}</p>
 									<div className="mx-auto mt-5 h-0.5 w-40 overflow-hidden rounded-full bg-champagne/20">
 										<div
 											className="h-full origin-left rounded-full bg-champagne transition-transform duration-300"
@@ -590,10 +614,10 @@ function Curtain({
 					{shown === 'start'
 						? (
 								<div className="animate-enter">
-									<p className="font-display text-[clamp(1.8rem,3.6vw,3rem)] leading-[1.05] text-balance italic">{t.curtain.inPlace(performers)}</p>
+									<p className="font-display text-[clamp(1.25rem,7.6cqw,3rem)] leading-[1.05] text-balance italic">{t.curtain.inPlace(performers)}</p>
 									<button
 										className="
-											mt-7 inline-flex h-12 items-center gap-2.5 rounded-full bg-champagne pr-7 pl-6 text-base
+											mt-[clamp(0.75rem,6cqh,1.75rem)] inline-flex h-12 items-center gap-2.5 rounded-full bg-champagne pr-7 pl-6 text-base
 											font-semibold text-velvet shadow-[0_12px_30px_-10px_rgb(20_2_10/0.8)] transition duration-300 ease-spring text-shadow-none
 											hover:scale-[1.06]
 											active:scale-95
@@ -604,28 +628,28 @@ function Curtain({
 										<Play size={16} trigger="parent" />
 										{t.curtain.start}
 									</button>
-									<p className="mt-4 text-[13px] text-champagne/65">{t.curtain.orDrop}</p>
+									<p className="mt-[clamp(0.5rem,3.5cqh,1rem)] text-[13px] text-champagne/65">{t.curtain.orDrop}</p>
 								</div>
 							)
 						: null}
 					{shown === 'drop'
 						? (
 								<div className="animate-enter">
-									<p className="font-display text-[clamp(2rem,4.4vw,3.8rem)] leading-tight">{t.curtain.drop}</p>
+									<p className="font-display text-[clamp(1.4rem,9cqw,3.8rem)] leading-tight">{t.curtain.drop}</p>
 									<p className="mt-3 text-[13px] text-champagne/65">{t.formats}</p>
 								</div>
 							)
 						: null}
 					{shown === 'switching'
 						? (
-								<p className="animate-enter font-display text-[clamp(1.6rem,3vw,2.4rem)] italic">{`${t.curtain.switching}…`}</p>
+								<p className="animate-enter font-display text-[clamp(1.2rem,6.5cqw,2.4rem)] italic">{`${t.curtain.switching}…`}</p>
 							)
 						: null}
 					{shown === 'ended'
 						? (
 								<div className="animate-enter">
-									<p className="font-display text-[clamp(2.4rem,5vw,4.4rem)] leading-none italic">{t.curtain.bravo}</p>
-									<div className="mt-7 flex flex-wrap justify-center gap-3">
+									<p className="font-display text-[clamp(1.6rem,10cqw,4.4rem)] leading-none italic">{t.curtain.bravo}</p>
+									<div className="mt-[clamp(0.75rem,6cqh,1.75rem)] flex flex-wrap justify-center gap-3">
 										<button
 											className="
 												inline-flex h-11 items-center gap-2 rounded-full bg-champagne px-6 text-[15px] font-semibold text-velvet
@@ -658,7 +682,7 @@ function Curtain({
 					{shown === 'failed'
 						? (
 								<div className="animate-enter">
-									<p className="font-display text-[clamp(1.8rem,3.4vw,2.8rem)] leading-tight">{t.curtain.failed}</p>
+									<p className="font-display text-[clamp(1.2rem,7cqw,2.8rem)] leading-tight">{t.curtain.failed}</p>
 									<button
 										className="
 											mt-6 inline-flex h-11 items-center rounded-full border border-champagne/45 px-6 text-[15px] font-medium
@@ -686,15 +710,15 @@ const crowdedCast = 7
 const titleSizes = [
 	`
 		text-[clamp(2.4rem,4.3vw,4.6rem)]
-		portrait:text-[2.4rem]
+		compact:text-[2.4rem]
 	`,
 	`
 		text-[clamp(2rem,3.2vw,3.4rem)]
-		portrait:text-[2rem]
+		compact:text-[2rem]
 	`,
 	`
 		text-[clamp(1.7rem,2.4vw,2.6rem)]
-		portrait:text-[1.6rem]
+		compact:text-[1.6rem]
 	`,
 ]
 
@@ -735,10 +759,10 @@ function Programme({
 	return (
 		<aside className="
 			flex min-h-0 min-w-0 flex-col gap-[clamp(1.25rem,3.6vh,2rem)] py-2 [grid-area:programme]
-			portrait:justify-center portrait:gap-5 portrait:py-0
+			compact:justify-center compact:gap-5 compact:py-0
 		"
 		>
-			<div className="animate-enter" key={song.title}>
+			<div className="shrink-0 animate-enter" key={song.title}>
 				<p className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] text-ink/55 uppercase">
 					<span
 						className={`
@@ -751,7 +775,7 @@ function Programme({
 				</p>
 				<h1 className={`
 					mt-3 line-clamp-3 font-display leading-[0.98] tracking-[-0.02em] text-balance wrap-break-word
-					portrait:mt-2 portrait:line-clamp-2
+					compact:mt-2 compact:line-clamp-2
 					${titleSizes[title.length > 30 ? 2 : title.length > 14 ? 1 : 0]}
 				`}
 				>
@@ -761,7 +785,7 @@ function Programme({
 					? (
 							<p className="
 								mt-2 font-display text-xl text-ink/60 italic
-								portrait:mt-1 portrait:text-lg
+								compact:mt-1 compact:text-lg
 							"
 							>
 								{byline}
@@ -770,7 +794,7 @@ function Programme({
 					: null}
 				<p className="
 					mt-4 text-[13px] text-ink/50 tabular-nums
-					portrait:mt-2
+					compact:mt-2
 				"
 				>
 					{`${t.performers(song.performers.length)} · ${formatTime(song.duration)}`}
@@ -780,7 +804,7 @@ function Programme({
 			<div
 				className="
 					flex items-center gap-3 text-gold
-					portrait:hidden
+					compact:hidden
 				"
 				aria-hidden="true"
 			>
@@ -789,24 +813,28 @@ function Programme({
 				<span className="h-px flex-1 bg-current opacity-45" />
 			</div>
 
-			<section className="min-h-0">
+			<section className="
+				min-h-0
+				compact:flex compact:flex-col
+			"
+			>
 				<h2 className="
 					mb-3 text-xs font-medium tracking-[0.18em] text-ink/55 uppercase
-					portrait:hidden
+					compact:hidden
 				"
 				>
 					{t.cast}
 				</h2>
 				<ol className={`
 					${song.performers.length > crowdedCast ? 'grid grid-cols-2 gap-x-7' : 'flex flex-col'}
-					portrait:flex portrait:flex-row portrait:flex-wrap portrait:gap-x-4 portrait:gap-y-1.5
+					compact:-m-4 compact:flex compact:min-h-0 compact:flex-row compact:flex-wrap compact:gap-x-4 compact:gap-y-1.5 compact:overflow-y-auto compact:mask-b-from-[calc(100%-1rem)] compact:p-4
 				`}
 				>
 					{song.performers.map((performer, index) => (
 						<li
 							className="
 								flex cast-row items-center gap-3 py-[clamp(0.2rem,0.75vh,0.4rem)]
-								portrait:gap-2 portrait:py-0.5
+								compact:gap-2 compact:py-0.5
 							"
 							ref={(element) => {
 								rowsRef.current[index] = element
@@ -818,7 +846,7 @@ function Programme({
 							<span
 								className="
 									text-[15px] font-medium
-									portrait:text-sm
+									compact:text-sm
 								"
 								data-part="name"
 							>
@@ -830,14 +858,14 @@ function Programme({
 							<span
 								className="
 									mx-1 h-px flex-1 border-b border-dotted border-ink/25
-									portrait:hidden
+									compact:hidden
 								"
 								aria-hidden="true"
 							/>
 							<span
 								className="
 									grid w-4 place-items-center
-									portrait:hidden
+									compact:hidden
 								"
 								aria-hidden="true"
 								data-part="note"
@@ -851,7 +879,8 @@ function Programme({
 
 			<div className="
 				mt-auto space-y-2 text-xs text-ink/45
-				portrait:hidden
+				pointer-coarse:hidden
+				compact:hidden
 			"
 			>
 				<p className="flex flex-wrap gap-x-4 gap-y-1.5">
@@ -940,7 +969,7 @@ function Transport({
 		<div
 			className={`
 				flex items-center gap-4 transition-opacity duration-700 [grid-area:transport]
-				portrait:gap-3
+				compact:gap-3
 				${hidden ? 'opacity-0' : asleep ? 'opacity-35' : 'opacity-100'}
 			`}
 			inert={hidden || asleep}
@@ -952,7 +981,7 @@ function Transport({
 					hover:scale-[1.07]
 					active:scale-[0.9]
 					disabled:cursor-wait
-					portrait:size-12
+					compact:size-12
 				"
 				aria-label={label}
 				disabled={isLoading}
