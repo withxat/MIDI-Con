@@ -14,9 +14,31 @@
 			content="Drop a MIDI file and a little ensemble plays it on stage, right in your browser."
 		/>
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-		<!-- crossorigin matches the texture loader's request, so the preloaded file is reused. -->
-		<link rel="preload" href="/stage.webp" as="image" type="image/webp" crossorigin />
 		<title>Midicon — a pocket MIDI theatre</title>
+		<script>
+			// Every visit gets one of the stage sets, and never the one from last time. It is picked here, before
+			// the first paint, so the page opens in that set's colours (`[data-set]` in src/styles.css) and its
+			// picture starts downloading at once. The names are the keys of `sets` in src/stage/sets.ts;
+			// `?set=night` asks for one.
+			{
+				const names = ['garden', 'night', 'theatre']
+				const asked = new URLSearchParams(location.search).get('set')
+				const last = localStorage.getItem('midicon:set')
+				const others = names.filter((name) => name !== last)
+				const set = names.includes(asked) ? asked : others[Math.floor(Math.random() * others.length)]
+				localStorage.setItem('midicon:set', set)
+				document.documentElement.dataset.set = set
+
+				const preload = document.createElement('link')
+				preload.rel = 'preload'
+				preload.as = 'image'
+				preload.type = 'image/webp'
+				// Matches the texture loader's request, so the preloaded file is reused.
+				preload.crossOrigin = 'anonymous'
+				preload.href = `/sets/${set}.webp`
+				document.head.append(preload)
+			}
+		</script>
 	</head>
 	<body>
 		<div id="root"></div>

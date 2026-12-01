@@ -45,7 +45,7 @@ The SoundFont ships with the app as a gzipped SF3 (about 1.4 MB, from the 9.3 MB
 apps/web/
 ├── public/
 │   ├── characters/     # Performer artwork, one WebP per instrument family
-│   └── stage.webp      # Stage backdrop
+│   └── sets/           # Stage backdrops; each visit gets one at random
 └── src/
     ├── audio/          # SpessaSynth player
     ├── song/           # MIDI parsing, instrument families, the demo song

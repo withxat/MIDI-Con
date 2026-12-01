@@ -64,6 +64,15 @@
 
 @layer base {
 	:root {
+		/* What the page borrows from the set on stage: the light it spills on the paper, and the curtain's cloth. */
+		--glow-rest: rgb(245 196 208 / 0.6);
+		--glow-play: rgb(255 166 120 / 0.5);
+		--drape-1: #5c0f2b;
+		--drape-2: #8a2246;
+		--drape-3: #b4446a;
+		--drape-4: #cb5a7e;
+		--drape-shade: 1;
+		--frame-shadow: 74 18 42;
 		color-scheme: light;
 		color: var(--color-ink);
 		background: var(--color-paper);
@@ -71,6 +80,63 @@
 		font-synthesis: none;
 		-webkit-font-smoothing: antialiased;
 		-webkit-tap-highlight-color: transparent;
+	}
+
+	/* A cream theatre with rose curtains: the page keeps its paper and takes the curtain's rose. */
+	[data-set='theatre'] {
+		--color-paper: #fbf1e4;
+		--color-paper-deep: #f3e3d0;
+		--color-rose: #d9566f;
+		--color-velvet: #8f2f45;
+		--glow-rest: rgb(250 214 170 / 0.55);
+		--glow-play: rgb(240 130 140 / 0.35);
+		--drape-1: #c84f66;
+		--drape-2: #d9627a;
+		--drape-3: #e87a8c;
+		--drape-4: #f08e9c;
+		--drape-shade: 0.3;
+		--frame-shadow: 140 60 60;
+	}
+
+	/* The academy hall at night: the page goes dark with it. */
+	[data-set='night'] {
+		--color-paper: #1d1c42;
+		--color-paper-deep: #17163a;
+		--color-ink: #f1ecff;
+		--color-rose: #ec8fb8;
+		--color-blush: #3a3a7c;
+		--color-gold: #f0cd6c;
+		--color-champagne: #fbe9a8;
+		--color-velvet: #262a66;
+		--glow-rest: rgb(120 110 220 / 0.4);
+		--glow-play: rgb(240 205 108 / 0.22);
+		--drape-1: #23265e;
+		--drape-2: #2f3479;
+		--drape-3: #3e4592;
+		--drape-4: #4b53a4;
+		--drape-shade: 0.4;
+		--frame-shadow: 6 6 30;
+		color-scheme: dark;
+	}
+
+	/* The garden bandstand: mint paper, leaf-green ink. */
+	[data-set='garden'] {
+		--color-paper: #f1f7ec;
+		--color-paper-deep: #e2efdf;
+		--color-ink: #24443a;
+		--color-rose: #e36f8b;
+		--color-blush: #cfe8f8;
+		--color-gold: #6fae86;
+		--color-champagne: #fff8e2;
+		--color-velvet: #2f6b55;
+		--glow-rest: rgb(190 226 246 / 0.7);
+		--glow-play: rgb(255 226 150 / 0.45);
+		--drape-1: #3c8467;
+		--drape-2: #4c9a79;
+		--drape-3: #63b08d;
+		--drape-4: #76bf9c;
+		--drape-shade: 0.3;
+		--frame-shadow: 60 110 90;
 	}
 
 	button {
@@ -153,8 +219,8 @@
 	outline: 1px solid rgb(195 154 82 / 0.7);
 	outline-offset: 7px;
 	box-shadow:
-		0 46px 70px -34px rgb(74 18 42 / 0.6),
-		0 18px 28px -18px rgb(74 18 42 / 0.4);
+		0 46px 70px -34px rgb(var(--frame-shadow) / 0.6),
+		0 18px 28px -18px rgb(var(--frame-shadow) / 0.4);
 	transition:
 		outline-color 300ms ease,
 		outline-offset 300ms var(--ease-spring);
@@ -168,7 +234,7 @@
 		border-radius: inherit;
 		box-shadow:
 			inset 0 0 0 1px rgb(255 226 190 / 0.14),
-			inset 0 0 70px rgb(20 4 10 / 0.5);
+			inset 0 0 70px rgb(20 4 10 / calc(0.5 * var(--drape-shade)));
 		pointer-events: none;
 	}
 
@@ -185,15 +251,35 @@
 @utility curtain {
 	/* Two fold patterns of different widths, so the drape never looks striped. */
 	--folds:
-		repeating-linear-gradient(90deg, rgb(20 0 8 / 0) 0, rgb(20 0 8 / 0.26) 29px, rgb(20 0 8 / 0) 61px),
-		repeating-linear-gradient(90deg, #5c0f2b 0, #8a2246 10px, #b4446a 17px, #cb5a7e 19px, #8a2246 26px, #5c0f2b 34px);
+		repeating-linear-gradient(
+			90deg,
+			rgb(20 0 8 / 0) 0,
+			rgb(20 0 8 / calc(0.26 * var(--drape-shade))) 29px,
+			rgb(20 0 8 / 0) 61px
+		),
+		repeating-linear-gradient(
+			90deg,
+			var(--drape-1) 0,
+			var(--drape-2) 10px,
+			var(--drape-3) 17px,
+			var(--drape-4) 19px,
+			var(--drape-2) 26px,
+			var(--drape-1) 34px
+		);
 	position: absolute;
 	inset-block: 0;
 	z-index: 2;
 	width: 50.5%;
 	background:
 		var(--sheen),
-		linear-gradient(to bottom, rgb(25 3 12 / 0.55), transparent 24%, transparent 80%, rgb(25 3 12 / 0.45)), var(--folds);
+		linear-gradient(
+			to bottom,
+			rgb(25 3 12 / calc(0.55 * var(--drape-shade))),
+			transparent 24%,
+			transparent 80%,
+			rgb(25 3 12 / calc(0.45 * var(--drape-shade)))
+		),
+		var(--folds);
 	transition: transform 1000ms cubic-bezier(0.72, 0, 0.16, 1);
 	will-change: transform;
 

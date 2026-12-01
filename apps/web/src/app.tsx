@@ -406,12 +406,12 @@ export function App() {
 					<div className="relative isolate [grid-area:arch]">
 						<div
 							aria-hidden="true"
-							className="pointer-events-none absolute inset-[-14%] -z-10 rounded-full bg-[radial-gradient(closest-side,rgb(245_196_208/0.6),transparent)]"
+							className="pointer-events-none absolute inset-[-14%] -z-10 rounded-full bg-[radial-gradient(closest-side,var(--glow-rest),transparent)]"
 						/>
 						{/* Stage light spilling onto the paper while the show is on. */}
 						<div
 							className={`
-								pointer-events-none absolute inset-[-20%] -z-10 bg-[radial-gradient(closest-side,rgb(255_166_120/0.5)_55%,transparent)] transition-opacity duration-1400 ease-out-quint
+								pointer-events-none absolute inset-[-20%] -z-10 bg-[radial-gradient(closest-side,var(--glow-play)_55%,transparent)] transition-opacity duration-1400 ease-out-quint
 								${status === 'playing' && curtain === null ? 'opacity-100' : 'opacity-0'}
 							`}
 							aria-hidden="true"

@@ -11,6 +11,7 @@ import { instrumentById } from '../song/instruments'
 import { getArtwork } from './artwork'
 import { lamps, layoutStage } from './layout'
 import { NoteParticles } from './notes'
+import { currentSet, sets } from './sets'
 
 type FloatInput = Node<'float'> | number
 
@@ -43,6 +44,8 @@ const slotCount = 16
 const idleSlot = slotCount - 1
 const tungsten = new Color(1, 0.84, 0.64)
 const springStep = 1 / 120
+const setName = currentSet()
+const set = sets[setName]
 
 /**
  * The part of the painting to keep in view: the lamps, and every place a
@@ -125,7 +128,7 @@ export class Stage {
 		const scenePass = pass(this.scene, this.camera)
 		const color = scenePass.getTextureNode('output')
 		this.pipeline = new RenderPipeline(renderer)
-		this.pipeline.outputNode = color.add(bloom(color, 0.45, 0.4, 0.72))
+		this.pipeline.outputNode = color.add(bloom(color, 0.45 * set.bloom, 0.4, 0.72))
 
 		const container = renderer.domElement.parentElement!
 		this.resizeObserver = new ResizeObserver(() => this.resize(container.clientWidth, container.clientHeight))
@@ -150,7 +153,7 @@ export class Stage {
 		renderer.onDeviceLost = onLost
 		renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
 		renderer.setClearColor(0x1A0B12)
-		const [backdrop] = await Promise.all([loadTexture('/stage.webp'), renderer.init()])
+		const [backdrop] = await Promise.all([loadTexture(`/sets/${setName}.webp`), renderer.init()])
 		canvas.dataset.backend = 'isWebGPUBackend' in renderer.backend ? 'webgpu' : 'webgl2'
 		return new Stage(renderer, backdrop)
 	}
@@ -310,8 +313,8 @@ export class Stage {
 			})
 
 			const warm = color(tungsten)
-			const light = vec3(house).add(warm.mul(pool.mul(1.7)))
-			return texture(map, st).rgb.mul(light).mul(shadow).add(warm.mul(haze.mul(0.3)))
+			const light = vec3(house.mul(1 - set.ambient).add(set.ambient)).add(warm.mul(pool.mul(1.7 * set.pool)))
+			return texture(map, st).rgb.mul(light).mul(shadow).add(warm.mul(haze.mul(0.3 * set.haze)))
 		})
 
 		const material = new MeshBasicNodeMaterial({ depthWrite: false })
@@ -384,7 +387,8 @@ export class Stage {
 
 			const lit = target.standby + actor.light * target.playGain
 			// Kept just above 1 at most, so a performer in full light glows a little without washing out.
-			actor.brightness.value = (0.5 + this.house.value * 0.6 + Math.min(1, lit) * 0.35) * actor.presence
+			const houseLight = set.ambient + this.house.value * (1 - set.ambient)
+			actor.brightness.value = Math.min(1.07, 0.5 + houseLight * 0.6 + Math.min(1, lit) * 0.35) * actor.presence
 			actor.fade.value = actor.presence
 
 			const spot = this.spotSlots[index]
