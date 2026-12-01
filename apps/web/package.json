@@ -26,6 +26,7 @@
 	},
 	"devDependencies": {
 		"@tailwindcss/vite": "catalog:tailwind",
+		"@types/node": "^26.6.11",
 		"@types/react": "catalog:react",
 		"@types/react-dom": "catalog:react",
 		"@types/three": "0.187.0",

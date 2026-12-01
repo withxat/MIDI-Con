@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
@@ -9,4 +11,10 @@ export default defineConfig({
 		target: 'es2023',
 	},
 	plugins: [react(), tailwindcss()],
+	resolve: {
+		alias: {
+			// The page never decodes Ogg Vorbis; the audio worklet brings its own decoder.
+			'stb-vorbis': fileURLToPath(new URL('src/audio/no-vorbis.ts', import.meta.url)),
+		},
+	},
 })
