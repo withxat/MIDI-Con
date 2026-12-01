@@ -85,6 +85,9 @@ importers:
       '@fontsource/lxgw-wenkai-tc':
         specifier: ^5.3.1
         version: 5.3.1
+      kubai-icons-react:
+        specifier: ^0.19.0
+        version: 0.19.0(react@19.3.1)
       react:
         specifier: catalog:react
         version: 19.3.1
@@ -1743,6 +1746,14 @@ packages:
 
   known-css-properties@0.37.0:
     resolution: {integrity: sha512-JCDrsP4Z1Sb9JwG0aJ8Eo2r7k4Ou5MwmThS/6lcIe1ICyb7UBJKGRIUUdqc2ASdE/42lgz6zFUnzAIhtXnBVrQ==}
+
+  kubai-icons-react@0.19.0:
+    resolution: {integrity: sha512-LX8retaDyKmo6/weAXKMQ/X85uh3QQ9BJHNNEj68xhJPFvFllLVwU+A2H/LuDcWtfzSVcyyX/7wZCdDn08DKFg==}
+    peerDependencies:
+      react: '>=18'
+
+  kubai-icons@0.19.0:
+    resolution: {integrity: sha512-g8XJS+D7zkDmmyEPUQs8F0MEJYXaTFKwKQn7ABOLd0EH6tnHBm72Xb9GcRsodrcONbB/vlQf5eLl+PtKAYg7FA==}
 
   lefthook-android-arm64@2.2.4:
     resolution: {integrity: sha512-bQX3VQiTVoWim+TkmpQVt0U9WvwrZ6UQfMnJZkWKLDafKaYus/jnFZteZUx56LqksA/iQy7qKlwq4/LjQ4MvGQ==}
@@ -4199,6 +4210,13 @@ snapshots:
       '@keyv/serialize': 1.1.1
 
   known-css-properties@0.37.0: {}
+
+  kubai-icons-react@0.19.0(react@19.3.1):
+    dependencies:
+      kubai-icons: 0.19.0
+      react: 19.3.1
+
+  kubai-icons@0.19.0: {}
 
   lefthook-android-arm64@2.2.4:
     optional: true

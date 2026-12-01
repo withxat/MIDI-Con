@@ -5,6 +5,12 @@ import type { SongProblem } from './song/load'
 import type { Song } from './song/song'
 import type { StageMood } from './stage/stage'
 
+import Music from 'kubai-icons-react/icons/music'
+import Play from 'kubai-icons-react/icons/play'
+import RotateCcw from 'kubai-icons-react/icons/rotate-ccw'
+import LinePause from 'kubai-icons-react/line/icons/pause'
+import LinePlay from 'kubai-icons-react/line/icons/play'
+import LineRotateCcw from 'kubai-icons-react/line/icons/rotate-ccw'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Player } from './audio/player'
@@ -383,9 +389,9 @@ export function App() {
 						inert={chromeHidden}
 					>
 						<LanguageSwitch lang={lang} onChange={setLang} t={t} />
-						<button className="ticket pr-4.5 text-sm font-semibold" onClick={pickFile} title={t.dropAnywhere} type="button">
+						<button className="ticket pr-4.5 text-sm font-semibold" onClick={pickFile} title={t.dropAnywhere} type="button" data-kubai-trigger>
 							<span className="grid w-(--stub) place-items-center">
-								<NoteIcon />
+								<Music size={16} trigger="parent" />
 							</span>
 							<span className="pl-3.5">
 								<span className="portrait:hidden">{t.open}</span>
@@ -595,7 +601,7 @@ function Curtain({
 										onClick={onStart}
 										type="button"
 									>
-										<PlayIcon />
+										<Play size={16} trigger="parent" />
 										{t.curtain.start}
 									</button>
 									<p className="mt-4 text-[13px] text-champagne/65">{t.curtain.orDrop}</p>
@@ -630,7 +636,7 @@ function Curtain({
 											onClick={onEncore}
 											type="button"
 										>
-											<ReplayIcon />
+											<RotateCcw size={16} trigger="parent" />
 											{t.curtain.encore}
 										</button>
 										<button
@@ -954,7 +960,12 @@ function Transport({
 				title={label}
 				type="button"
 			>
-				{status === 'playing' ? <PauseIcon /> : status === 'ended' ? <ReplayIcon /> : <PlayIcon />}
+				{/* Kubai's layered play and pause are discs, which vanish on this round button; its line icons are bare glyphs. */}
+				{status === 'playing'
+					? <LinePause size={16} trigger="parent" variant="fill" />
+					: status === 'ended'
+						? <LineRotateCcw size={16} strokeWidth={2.5} trigger="parent" />
+						: <LinePlay className="ml-0.5" size={16} trigger="parent" variant="fill" />}
 			</button>
 			<span className="w-10 text-right text-[13px] text-ink/70 tabular-nums" ref={timeRef}>0:00</span>
 			<input
@@ -1000,32 +1011,6 @@ function Sparkle({ className }: { className: string }) {
 	return (
 		<svg aria-hidden="true" className={className} fill="currentColor" viewBox="0 0 16 16">
 			<path d="M8 0c.5 4.2 2.9 7 8 8-5.1 1-7.5 3.8-8 8-.5-4.2-2.9-7-8-8 5.1-1 7.5-3.8 8-8Z" />
-		</svg>
-	)
-}
-
-function PlayIcon() {
-	return (
-		<svg aria-hidden="true" className="ml-0.5 size-4" fill="currentColor" viewBox="0 0 16 16">
-			<path d="M4 2.6v10.8c0 .6.6.9 1.1.6l8.6-5.4a.7.7 0 0 0 0-1.2L5.1 2c-.5-.3-1.1 0-1.1.6Z" />
-		</svg>
-	)
-}
-
-function PauseIcon() {
-	return (
-		<svg aria-hidden="true" className="size-4" fill="currentColor" viewBox="0 0 16 16">
-			<rect height="12" rx="1.2" width="3.5" x="3" y="2" />
-			<rect height="12" rx="1.2" width="3.5" x="9.5" y="2" />
-		</svg>
-	)
-}
-
-function ReplayIcon() {
-	return (
-		<svg aria-hidden="true" className="size-4" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 16 16">
-			<path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9" />
-			<path d="M2.5 2.5v3h3" />
 		</svg>
 	)
 }
