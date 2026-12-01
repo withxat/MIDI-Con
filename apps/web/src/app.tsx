@@ -4,7 +4,7 @@ import type { Lang, Messages } from './i18n'
 import type { PieceId } from './song/library'
 import type { SongProblem } from './song/load'
 import type { Song } from './song/song'
-import type { StageMood } from './stage/stage'
+import type { Stage, StageMood } from './stage/stage'
 
 import FolderOpen from 'kubai-icons-react/icons/folder-open'
 import Music from 'kubai-icons-react/icons/music'
@@ -21,7 +21,6 @@ import { applyLang, initialLang, messages } from './i18n'
 import { instrumentById } from './song/instruments'
 import { loadPiece, openingSong, pieceIds, pieceOf } from './song/library'
 import { isMidiFile, midiExtensions, SongError, songFromFile } from './song/load'
-import { Stage } from './stage/stage'
 import { useIdle } from './use-idle'
 
 type Status = 'ended' | 'loading' | 'paused' | 'playing' | 'ready'
@@ -105,7 +104,9 @@ export function App() {
 		let created: null | Stage = null
 		const create = (forceWebGL: boolean) => {
 			let lost = false
-			void Stage.create(stageHostRef.current!, {
+			// The stage is most of the page's code (three.js), so it downloads on its own while the page
+			// paints and the instruments load. The curtain is down until then, so nobody sees it arrive.
+			void import('./stage/stage').then(({ Stage }) => Stage.create(stageHostRef.current!, {
 				forceWebGL,
 				// A lost WebGPU device never comes back; start over on WebGL 2, which every browser here has.
 				onLost: () => {
@@ -117,7 +118,7 @@ export function App() {
 						create(true)
 					}
 				},
-			}).then((value) => {
+			})).then((value) => {
 				if (disposed || lost) {
 					value.dispose()
 					return
