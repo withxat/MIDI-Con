@@ -9,7 +9,7 @@ import { Color, Mesh, MeshBasicNodeMaterial, OrthographicCamera, PlaneGeometry, 
 
 import { instrumentById } from '../song/instruments'
 import { getArtwork } from './artwork'
-import { lamps, layoutStage } from './layout'
+import { lamps, layoutStage, stageAspect } from './layout'
 import { NoteParticles } from './notes'
 import { currentSet, sets } from './sets'
 
@@ -36,10 +36,6 @@ const lighting: Record<StageMood, Lighting> = {
 	ready: { house: 0.24, idle: 0, playGain: 0, standby: 0.5 },
 }
 
-const imageWidth = 1402
-const imageHeight = 1122
-/** World units: the backdrop is one unit tall and centred on the origin. */
-const stageAspect = imageWidth / imageHeight
 const slotCount = 16
 const idleSlot = slotCount - 1
 const tungsten = new Color(1, 0.84, 0.64)

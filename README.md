@@ -6,7 +6,7 @@ The app calls itself **Midicon**.
 
 ## How it works
 
-- **Cast**: every track is assigned by its General MIDI instrument to one of 13 performers: piano, mallets, organ, guitar, bass, strings, voices, brass, reeds, flute, synth, world, and drums. Up to five stand in one arc; bigger casts split into two staggered rows.
+- **Cast**: every track is assigned by its General MIDI instrument to one of 13 performers: piano, mallets, organ, guitar, bass, strings, voices, brass, reeds, flute, synth, world, and drums. Up to five stand in one arc; bigger casts split into two staggered rows. Each is drawn so their faces match in size, whatever the size of their instrument, and takes the room their image needs.
 - **Sound**: [SpessaSynth](https://github.com/spessasus/SpessaSynth) plays the file through a SoundFont in an AudioWorklet.
 - **Sync**: one parser feeds both the sound and the stage, and every frame reads the sequencer's clock, so a performer moves exactly when their note sounds. Per-frame work happens outside React.
 - **Stage**: [three.js](https://threejs.org) `WebGPURenderer` with TSL shaders lights the painted stage (house light, a beam and a pool of light for each performer, contact shadows) and adds bloom. Browsers without WebGPU, or whose GPU device is lost, get the same scene on WebGL 2.
