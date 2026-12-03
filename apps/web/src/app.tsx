@@ -4,12 +4,15 @@ import type { Lang, Messages } from './i18n'
 import type { PieceId } from './song/library'
 import type { SongProblem } from './song/load'
 import type { Song } from './song/song'
-import type { Stage, StageMood } from './stage/stage'
+import type { StageMood, StageView } from './stage/view'
+import type { StyleId } from './stagings'
 
+import ChevronDown from 'kubai-icons-react/icons/chevron-down'
 import FolderOpen from 'kubai-icons-react/icons/folder-open'
 import Music from 'kubai-icons-react/icons/music'
 import Play from 'kubai-icons-react/icons/play'
 import RotateCcw from 'kubai-icons-react/icons/rotate-ccw'
+import Theater from 'kubai-icons-react/icons/theater'
 import LinePause from 'kubai-icons-react/line/icons/pause'
 import LinePlay from 'kubai-icons-react/line/icons/play'
 import LineRotateCcw from 'kubai-icons-react/line/icons/rotate-ccw'
@@ -21,6 +24,8 @@ import { applyLang, initialLang, messages } from './i18n'
 import { instrumentById } from './song/instruments'
 import { loadPiece, openingSong, pieceIds, pieceOf } from './song/library'
 import { isMidiFile, midiExtensions, SongError, songFromFile } from './song/load'
+import { currentSet } from './stage/sets'
+import { initialStyle, rememberStyle, stagings, styleIds } from './stagings'
 import { useIdle } from './use-idle'
 
 type Status = 'ended' | 'loading' | 'paused' | 'playing' | 'ready'
@@ -62,9 +67,12 @@ export function App() {
 	/** Bumped on every new song, so a delayed start for an older song does nothing. */
 	const loadTokenRef = useRef(0)
 	const dragDepthRef = useRef(0)
+	/** The transport's controls, for a stage style that has its own: a crank, a paper roll. */
+	const transportRef = useRef({ seek: (_time: number) => {}, toggle: () => {} })
 
 	const [lang, setLang] = useState<Lang>(initialLang)
-	const [stage, setStage] = useState<null | Stage>(null)
+	const [style, setStyle] = useState<StyleId>(initialStyle)
+	const [stage, setStage] = useState<null | StageView>(null)
 	const [song, setSong] = useState<Song>(openingSong)
 	const [status, setStatus] = useState<Status>('loading')
 	const [progress, setProgress] = useState(0)
@@ -101,7 +109,31 @@ export function App() {
 
 	useEffect(() => {
 		let disposed = false
-		let created: null | Stage = null
+		let created: null | StageView = null
+		const cleanup = () => {
+			disposed = true
+			created?.dispose()
+			setStage(null)
+		}
+
+		if (style !== 'spotlight') {
+			// Like the three.js stage, a style downloads only when it is chosen.
+			void Promise.all([import('./stagings/dom-stage'), stagings[style]()]).then(([{ DomStage }, factory]) => {
+				if (disposed) {
+					return
+				}
+				created = new DomStage(stageHostRef.current!, style, factory, {
+					player: () => playerRef.current,
+					seek: time => transportRef.current.seek(time),
+					set: currentSet(),
+					toggle: () => transportRef.current.toggle(),
+				})
+				created.setClock(() => playerRef.current?.currentTime ?? 0)
+				setStage(created)
+			})
+			return cleanup
+		}
+
 		const create = (forceWebGL: boolean) => {
 			let lost = false
 			// The stage is most of the page's code (three.js), so it downloads on its own while the page
@@ -129,11 +161,8 @@ export function App() {
 			})
 		}
 		create(false)
-		return () => {
-			disposed = true
-			created?.dispose()
-		}
-	}, [])
+		return cleanup
+	}, [style])
 
 	useEffect(() => {
 		let cancelled = false
@@ -238,6 +267,10 @@ export function App() {
 		}
 	}, [status])
 
+	useEffect(() => {
+		transportRef.current = { seek, toggle: togglePlay }
+	})
+
 	/** Brings the curtain down, swaps in the new cast behind it, and raises it on the first note. */
 	const openSong = useCallback(async (arriving: Promise<Song>, curtainIsDown: boolean) => {
 		const token = ++loadTokenRef.current
@@ -318,8 +351,8 @@ export function App() {
 
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
-			// The playbill has the keyboard to itself while it is open.
-			if (playbillOpen || event.metaKey || event.ctrlKey || event.altKey) {
+			// The playbill has the keyboard to itself while it is open, and a stage style's control keeps the keys it handled.
+			if (playbillOpen || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
 				return
 			}
 			const target = event.target as HTMLElement
@@ -382,6 +415,21 @@ export function App() {
 	const byline = piece ? t.pieces[piece].byline : song.byline
 	const transportAsleep = curtain === 'loading' || curtain === 'start' || curtain === 'failed'
 
+	useEffect(() => {
+		stage?.setCaption?.({ byline, lang, title })
+	}, [stage, byline, lang, title])
+
+	const chooseStyle = useCallback((next: StyleId) => {
+		rememberStyle(next)
+		setStyle(next)
+		// A `?style=` link chose the first one; keep the address saying what is on stage.
+		const url = new URL(location.href)
+		if (url.searchParams.has('style')) {
+			url.searchParams.set('style', next)
+			history.replaceState(null, '', url)
+		}
+	}, [])
+
 	return (
 		<main
 			className={`
@@ -393,8 +441,9 @@ export function App() {
 			<div aria-hidden="true" className="pointer-events-none absolute inset-0 grain" />
 
 			<div className="relative grid h-full grid-rows-[auto_minmax(0,1fr)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+				{/* Above the theatre, so the style menu opens over the stage and the programme. */}
 				<header className="
-					flex items-center justify-between gap-4 px-10 pt-6
+					relative z-20 flex items-center justify-between gap-4 px-10 pt-6
 					compact:gap-2 compact:px-4 compact:pt-3
 				"
 				>
@@ -402,10 +451,13 @@ export function App() {
 					<div
 						className={`
 							flex items-center gap-3 transition-opacity duration-700
+							compact:gap-2
 							${chromeHidden ? 'pointer-events-none opacity-0' : 'opacity-100'}
 						`}
 						inert={chromeHidden}
 					>
+						{/* On a phone the header has no room; the programme carries it instead. */}
+						<StyleSwitch className="compact:hidden" onChange={chooseStyle} style={style} t={t} />
 						<LanguageSwitch lang={lang} onChange={setLang} t={t} />
 						<button
 							className="
@@ -472,7 +524,7 @@ export function App() {
 							"
 							/>
 							<div className="arch" data-dropping={isDragging}>
-								<div aria-hidden="true" className="absolute inset-0" ref={stageHostRef} />
+								<div aria-hidden={style === 'spotlight' || undefined} className="absolute inset-0" ref={stageHostRef} />
 								<Curtain
 									cue={curtain}
 									onEncore={() => void play()}
@@ -507,7 +559,16 @@ export function App() {
 						t={t}
 					/>
 
-					<Programme byline={byline} song={song} stage={stage} status={status} t={t} title={title} />
+					<Programme
+						byline={byline}
+						onStyle={chooseStyle}
+						song={song}
+						stage={stage}
+						status={status}
+						style={style}
+						t={t}
+						title={title}
+					/>
 				</div>
 			</div>
 
@@ -538,6 +599,114 @@ function Wordmark({ t }: { t: Messages }) {
 			>
 				{t.tagline}
 			</p>
+		</div>
+	)
+}
+
+/** A menu of the ways to draw the stage. The choice is kept for the next visit. */
+function StyleSwitch({ className, onChange, style, t }: { className: string, onChange: (style: StyleId) => void, style: StyleId, t: Messages }) {
+	const [open, setOpen] = useState(false)
+	const rootRef = useRef<HTMLDivElement>(null)
+
+	useEffect(() => {
+		if (!open) {
+			return
+		}
+		const onPointerDown = (event: PointerEvent) => {
+			if (!rootRef.current?.contains(event.target as Node)) {
+				setOpen(false)
+			}
+		}
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') {
+				setOpen(false)
+			}
+		}
+		window.addEventListener('pointerdown', onPointerDown)
+		window.addEventListener('keydown', onKeyDown)
+		return () => {
+			window.removeEventListener('pointerdown', onPointerDown)
+			window.removeEventListener('keydown', onKeyDown)
+		}
+	}, [open])
+
+	return (
+		<div
+			className={`
+				relative
+				${className}
+			`}
+			ref={rootRef}
+		>
+			<button
+				className="
+					flex h-9 items-center gap-1.5 rounded-full border border-ink/12 bg-paper/70 pr-2.5 pl-3
+					text-[13px] font-medium transition-colors duration-200
+					hover:border-ink/25
+					pointer-coarse:h-11
+				"
+				aria-expanded={open}
+				aria-haspopup="menu"
+				aria-label={`${t.style}: ${t.styles[style].name}`}
+				onClick={() => setOpen(value => !value)}
+				type="button"
+				data-kubai-trigger
+			>
+				<Theater size={16} trigger="parent" />
+				<span>{t.styles[style].name}</span>
+				<ChevronDown
+					className={`
+						text-ink/50 transition-transform duration-300
+						${open ? 'rotate-180' : ''}
+					`}
+					size={14}
+				/>
+			</button>
+			{open
+				? (
+						<div
+							className="
+								absolute top-full right-0 z-30 mt-2 w-[min(19rem,calc(100vw-2rem))] animate-enter rounded-2xl bg-paper p-1.5
+								shadow-[0_30px_60px_-28px_rgb(var(--frame-shadow)/0.75)] outline outline-gold/60
+								compact:top-auto compact:bottom-full compact:mt-0 compact:mb-2
+							"
+							aria-label={t.style}
+							role="menu"
+						>
+							<p className="px-3 pt-2 pb-1.5 text-[11px] font-medium tracking-[0.18em] text-ink/50 uppercase">{t.style}</p>
+							{styleIds.map(id => (
+								<button
+									className={`
+										flex w-full items-start gap-2.5 rounded-xl px-3 py-2 text-left transition-colors duration-150
+										${id === style
+									? 'bg-ink/8'
+									: 'hover:bg-ink/5'}
+									`}
+									onClick={() => {
+										onChange(id)
+										setOpen(false)
+									}}
+									aria-checked={id === style}
+									key={id}
+									role="menuitemradio"
+									type="button"
+								>
+									<span
+										className={`
+											mt-1.5 size-1.5 shrink-0 rounded-full
+											${id === style ? 'bg-rose' : 'bg-ink/15'}
+										`}
+										aria-hidden="true"
+									/>
+									<span className="flex min-w-0 flex-col">
+										<span className="text-sm font-medium">{t.styles[id].name}</span>
+										<span className="text-xs text-ink/55">{t.styles[id].hint}</span>
+									</span>
+								</button>
+							))}
+						</div>
+					)
+				: null}
 		</div>
 	)
 }
@@ -945,16 +1114,20 @@ const titleSizes = [
 /** Title, cast and house notes beside the stage, like a printed programme. */
 function Programme({
 	byline,
+	onStyle,
 	song,
 	stage,
 	status,
+	style,
 	t,
 	title,
 }: {
 	byline: string
+	onStyle: (style: StyleId) => void
 	song: Song
-	stage: null | Stage
+	stage: null | StageView
 	status: Status
+	style: StyleId
 	t: Messages
 	title: string
 }) {
@@ -983,16 +1156,27 @@ function Programme({
 		"
 		>
 			<div className="shrink-0 animate-enter" key={song.title}>
-				<p className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] text-ink/55 uppercase">
-					<span
-						className={`
-							size-1.5 rounded-full
-							${status === 'playing' ? 'animate-beat bg-rose' : 'bg-ink/25'}
-						`}
-						aria-hidden="true"
+				<div className="flex items-center justify-between gap-3">
+					<p className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] text-ink/55 uppercase">
+						<span
+							className={`
+								size-1.5 rounded-full
+								${status === 'playing' ? 'animate-beat bg-rose' : 'bg-ink/25'}
+							`}
+							aria-hidden="true"
+						/>
+						{t.act[status]}
+					</p>
+					<StyleSwitch
+						className="
+							hidden
+							compact:block
+						"
+						onChange={onStyle}
+						style={style}
+						t={t}
 					/>
-					{t.act[status]}
-				</p>
+				</div>
 				<h1 className={`
 					mt-3 line-clamp-3 font-display leading-[0.98] tracking-[-0.02em] text-balance wrap-break-word
 					compact:mt-2 compact:line-clamp-2
@@ -1071,8 +1255,8 @@ function Programme({
 								data-part="name"
 							>
 								{t.instruments[performer.category]}
-								{performer.parts > 1
-									? <span className="ml-1 text-[11px] text-ink/50 tabular-nums">{`×${performer.parts}`}</span>
+								{performer.channels.length > 1
+									? <span className="ml-1 text-[11px] text-ink/50 tabular-nums">{`×${performer.channels.length}`}</span>
 									: null}
 							</span>
 							<span

@@ -1,0 +1,202 @@
+/*
+ * 海报: a concert poster printed on the set's own paper, in its own ink. On
+ * light paper the discs overprint like inks (multiply); on the night set's
+ * dark paper they add up like light instead.
+ */
+.staging[data-style='poster'] {
+	/* How far in the band and its ground line stand, and how high the ground is. */
+	--side: 7.5cqw;
+	--ground: 12cqh;
+	color: var(--color-ink);
+	background: radial-gradient(
+		farthest-side at 50% 40%,
+		color-mix(in oklab, var(--color-paper), white 45%),
+		var(--color-paper)
+	);
+}
+
+[data-set='night'] .staging[data-style='poster'] {
+	background: radial-gradient(
+		farthest-side at 50% 40%,
+		color-mix(in oklab, var(--color-paper), #4a4790 30%),
+		var(--color-paper-deep)
+	);
+}
+
+.staging[data-style='poster'] .sheet {
+	position: absolute;
+	inset: 0;
+}
+
+/* Paper grain. */
+.staging[data-style='poster'] .sheet::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.2 0 0 0 0 0.2 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+	mix-blend-mode: multiply;
+	opacity: 0.4;
+	pointer-events: none;
+}
+
+/* Centred under the arch's crown; poster.ts sets its top, width and the title's size. */
+.staging[data-style='poster'] .headline {
+	position: absolute;
+	left: 50%;
+	translate: -50% 0;
+	text-align: center;
+}
+
+.staging[data-style='poster'] h1 {
+	margin: 0;
+	font: 420 100px / 1.08 var(--font-display);
+	font-variation-settings:
+		'SOFT' 100,
+		'WONK' 1;
+	letter-spacing: -0.01em;
+	text-wrap: balance;
+}
+
+.staging[data-style='poster'] .byline {
+	margin: 0.7em 0 0;
+	font: italic 300 clamp(13px, 2.4cqw, 21px) / 1.25 var(--font-display);
+	opacity: 0.78;
+}
+
+.staging[data-style='poster'] .edge {
+	position: absolute;
+	top: 58%;
+	margin: 0;
+	font: 500 10px/1 var(--font-sans);
+	letter-spacing: 0.24em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	writing-mode: vertical-rl;
+	text-orientation: sideways;
+	translate: 0 -50%;
+	opacity: 0.5;
+}
+
+.staging[data-style='poster'] .edge-left {
+	left: 2.6cqw;
+	rotate: 180deg;
+}
+
+.staging[data-style='poster'] .edge-right {
+	right: 2.6cqw;
+}
+
+.staging[data-style='poster'] .inks {
+	position: absolute;
+	inset: 0;
+}
+
+.staging[data-style='poster'] .halo {
+	position: absolute;
+}
+
+.staging[data-style='poster'] .ink {
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	background: oklch(from var(--accent) calc(l - 0.05) calc(c * 1.5) h);
+	mix-blend-mode: multiply;
+	scale: calc(0.7 + var(--swell, 0) * 0.42);
+}
+
+.staging[data-style='poster'] .ring {
+	position: absolute;
+	inset: 0;
+	border: 1.5px solid var(--color-ink);
+	border-radius: 50%;
+	animation: poster-ring 1.3s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes poster-ring {
+	from {
+		scale: 0.7;
+		opacity: 0.7;
+	}
+	to {
+		scale: calc(0.9 + var(--reach, 1) * 0.7);
+		opacity: 0;
+	}
+}
+
+.staging[data-style='poster'] .band,
+.staging[data-style='poster'] .ground {
+	position: absolute;
+	right: var(--side);
+	bottom: var(--ground);
+	left: var(--side);
+}
+
+.staging[data-style='poster'] .ground {
+	height: 1.5px;
+	background: var(--color-ink);
+}
+
+.staging[data-style='poster'] .line {
+	display: flex;
+	justify-content: center;
+	align-items: flex-end;
+}
+
+.staging[data-style='poster'] .line + .line {
+	margin-top: calc(var(--size) * -0.3);
+}
+
+.staging[data-style='poster'] .spot {
+	position: relative;
+	flex: none;
+	width: calc(var(--size) * 0.82);
+	height: var(--size);
+}
+
+.staging[data-style='poster'] .spot .sprite {
+	position: absolute;
+	left: 50%;
+	bottom: 0;
+	height: 100%;
+	translate: -50% 0;
+}
+
+.staging[data-style='poster'] .caption {
+	position: absolute;
+	top: 100%;
+	width: 100%;
+	margin: clamp(7px, calc(var(--size) * 0.06), 12px) 0 0;
+	font: 600 clamp(11px, calc(var(--size) * 0.07), 15px) / 1 var(--font-display);
+	letter-spacing: 0.08em;
+	text-align: center;
+}
+
+.staging[data-style='poster'] .caption:lang(en) {
+	font-weight: 400;
+	font-style: italic;
+	letter-spacing: 0.01em;
+}
+
+.staging[data-style='poster'] .line:not(:last-child) .caption {
+	display: none;
+}
+
+/* A phone: no margin notes, and the band takes more of the width. */
+.staging[data-style='poster'] .narrow {
+	--side: 4cqw;
+}
+
+.staging[data-style='poster'] .narrow .edge {
+	display: none;
+}
+
+/* Dark paper: the discs glow and add up where they meet. */
+[data-set='night'] .staging[data-style='poster'] .ink {
+	background: oklch(from var(--accent) calc(l * 0.62) calc(c * 1.4) h);
+	mix-blend-mode: screen;
+}
+
+[data-set='night'] .staging[data-style='poster'] .sheet::after {
+	mix-blend-mode: screen;
+	opacity: 0.12;
+}

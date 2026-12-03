@@ -1,0 +1,404 @@
+/*
+ * 纸上剧场: the paper toy theatre (`paper.ts`). Its card is tinted from the
+ * set's curtain colours, so it is rose on the theatre, indigo at night and
+ * mint in the garden.
+ */
+.staging[data-style='paper'] {
+	--pp-paper: color-mix(in oklab, var(--drape-4, #f08e9c) 62%, #fff8f1);
+	--pp-paper-deep: color-mix(in oklab, var(--drape-2, #d9627a) 82%, #fff8f1);
+	--pp-paper-back: color-mix(in oklab, var(--drape-1, #c84f66) 88%, #1d0812);
+	--pp-drape: var(--drape-2, #d9627a);
+	--pp-drape-fold: var(--drape-1, #c84f66);
+	--pp-swag: color-mix(in oklab, var(--drape-1, #c84f66) 90%, #fff8f1);
+	--pp-swag-alt: color-mix(in oklab, var(--drape-2, #d9627a) 92%, #fff8f1);
+	--pp-cream: color-mix(in oklab, var(--color-champagne) 22%, #fffaf3);
+	--pp-gilt: var(--color-gold);
+	--pp-ink: color-mix(in oklab, var(--drape-1, #c84f66) 52%, #1d0812);
+	--pp-bulb: color-mix(in oklab, var(--color-champagne) 45%, #fffdf4);
+	--pp-shadow: rgb(36 8 20 / 0.34);
+	--pp-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+	--pp-dark: color-mix(in oklab, var(--drape-1, #c84f66) 35%, #12060c);
+
+	background: var(--pp-dark);
+	user-select: none;
+}
+
+:root[data-set='night'] .staging[data-style='paper'] {
+	--pp-shadow: rgb(8 6 30 / 0.42);
+}
+
+.staging[data-style='paper'] .pp-scene {
+	position: absolute;
+	inset: 0;
+}
+
+/* ---------- Back: the set and its performers ---------- */
+
+/* Two boxes over the opening, placed alike: the set's picture, and in front of the wings, the cast. */
+.staging[data-style='paper'] .pp-window {
+	position: absolute;
+	will-change: transform;
+	pointer-events: none;
+}
+.staging[data-style='paper'] .pp-set-window {
+	overflow: hidden;
+	background: var(--pp-dark);
+}
+
+/* Placed by `frameSet`. Isolated, so the house lights dim the cast however they are stacked. */
+.staging[data-style='paper'] .pp-set {
+	position: absolute;
+	isolation: isolate;
+}
+
+.staging[data-style='paper'] .pp-backdrop {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
+/* The house lights: down while the show plays, half up when it rests. */
+.staging[data-style='paper'] .pp-house {
+	position: absolute;
+	inset: 0;
+	background: radial-gradient(120% 90% at 50% 72%, rgb(30 6 16 / 0.32), rgb(24 4 12 / 0.62));
+	opacity: 0.6;
+	transition: opacity 1.4s ease;
+	pointer-events: none;
+}
+.staging[data-style='paper'][data-mood='playing'] .pp-house {
+	opacity: 0;
+}
+.staging[data-style='paper'][data-mood='paused'] .pp-house {
+	opacity: 0.38;
+}
+.staging[data-style='paper'][data-mood='ended'] .pp-house {
+	opacity: 0.14;
+}
+
+/* A performer: a die-cut sticker standing on the floor, its feet at the box's bottom centre. */
+.staging[data-style='paper'] .pp-actor {
+	--edge: max(1.1px, 0.32cqh);
+
+	position: absolute;
+	translate: -50% -100%;
+}
+
+/* The little shadow a card cut-out throws on the floor, and the light it stands in while it plays. */
+.staging[data-style='paper'] .pp-actor::before {
+	content: '';
+	position: absolute;
+	left: 50%;
+	bottom: 0;
+	width: 64%;
+	height: 9%;
+	translate: -50% 45%;
+	border-radius: 50%;
+	background: radial-gradient(closest-side, rgb(30 8 18 / 0.34), transparent);
+	opacity: 0;
+	transition: opacity 400ms ease;
+}
+.staging[data-style='paper'] .pp-actor:is(.is-up, .is-popping)::before {
+	opacity: 1;
+	transition-delay: var(--delay);
+}
+
+.staging[data-style='paper'] .pp-pool {
+	position: absolute;
+	left: 50%;
+	bottom: 0;
+	width: 150%;
+	aspect-ratio: 3 / 1;
+	translate: -50% 52%;
+	border-radius: 50%;
+	background: radial-gradient(closest-side, color-mix(in oklab, var(--accent), #fff3d6 55%), transparent);
+	opacity: 0;
+	will-change: opacity;
+	pointer-events: none;
+}
+
+.staging[data-style='paper'] .pp-bow,
+.staging[data-style='paper'] .pp-figure {
+	height: 100%;
+	transform-origin: 50% 100%;
+}
+
+.staging[data-style='paper'] .pp-figure .sprite {
+	height: 100%;
+}
+
+.staging[data-style='paper'] .pp-figure img {
+	filter: drop-shadow(var(--edge) 0 0 #fff) drop-shadow(calc(var(--edge) * -1) 0 0 #fff)
+		drop-shadow(0 var(--edge) 0 #fff) drop-shadow(0 calc(var(--edge) * -1) 0 #fff)
+		drop-shadow(0 calc(var(--edge) * 1.6) calc(var(--edge) * 1.2) rgb(40 8 18 / 0.36));
+}
+
+/* Lying flat on the floor until the show starts, then popping up off it, back row first. */
+.staging[data-style='paper'] .pp-actor.is-flat .pp-figure {
+	opacity: 0;
+	transform: perspective(420px) rotateX(86deg);
+}
+.staging[data-style='paper'] .pp-actor.is-popping .pp-figure {
+	animation: pp-pop 900ms var(--pp-spring) var(--delay) both;
+}
+@keyframes pp-pop {
+	from {
+		opacity: 0;
+		transform: perspective(420px) rotateX(86deg);
+	}
+	22% {
+		opacity: 1;
+	}
+	to {
+		transform: perspective(420px) rotateX(0);
+	}
+}
+
+/* Curtain call: each card dips toward the house and springs back. */
+.staging[data-style='paper'] .pp-actor.is-bowing .pp-bow {
+	animation: pp-bow 1.15s cubic-bezier(0.45, 0, 0.3, 1) var(--bow) both;
+}
+@keyframes pp-bow {
+	0%,
+	100% {
+		transform: none;
+	}
+	34%,
+	52% {
+		transform: perspective(600px) rotateX(-34deg) scaleY(0.9);
+	}
+	74% {
+		transform: perspective(600px) rotateX(5deg) translateY(-5%);
+	}
+}
+
+/* A note floating up from someone who just played one. */
+.staging[data-style='paper'] .pp-note {
+	position: absolute;
+	z-index: 200;
+	font: 3.4cqh/1 var(--font-sans);
+	color: color-mix(in oklab, var(--accent), var(--pp-ink) 42%);
+	text-shadow:
+		0 0 2px #fff,
+		0 0 2px #fff,
+		0 0 3px #fff;
+	translate: -50% 0;
+	animation: pp-float 1.9s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+	pointer-events: none;
+}
+@keyframes pp-float {
+	from {
+		opacity: 0;
+		transform: translate(0, 0) rotate(0) scale(0.6);
+	}
+	18% {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+		transform: translate(var(--dx), -3.6em) rotate(var(--turn)) scale(1);
+	}
+}
+
+/* ---------- Front: the paper ---------- */
+
+.staging[data-style='paper'] .pp-layer {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.staging[data-style='paper'] .pp-wings {
+	filter: drop-shadow(0 0.9cqh 0.9cqh var(--pp-shadow));
+	will-change: transform;
+}
+
+.staging[data-style='paper'] .pp-front {
+	position: absolute;
+	inset: 0;
+	will-change: transform;
+}
+.staging[data-style='paper'] .pp-facade {
+	filter: drop-shadow(0 1.6cqh 1.8cqh var(--pp-shadow));
+}
+/* Its own layer, so the bulbs' chase never repaints the paper and its shadow. */
+.staging[data-style='paper'] .pp-bulbs {
+	will-change: transform;
+}
+
+.staging[data-style='paper'] .pp-bunting {
+	will-change: transform;
+}
+
+.staging[data-style='paper'] .pp-face {
+	fill: var(--pp-paper);
+	stroke: rgb(255 248 240 / 0.55);
+	stroke-width: 1.4;
+}
+.staging[data-style='paper'] .pp-back {
+	fill: var(--pp-paper-back);
+}
+.staging[data-style='paper'] .pp-deep {
+	fill: var(--pp-paper-deep);
+}
+.staging[data-style='paper'] .pp-cream {
+	fill: var(--pp-cream);
+}
+.staging[data-style='paper'] .pp-gilt {
+	fill: none;
+	stroke: var(--pp-gilt);
+	stroke-linecap: round;
+}
+.staging[data-style='paper'] .pp-thin {
+	opacity: 0.7;
+}
+.staging[data-style='paper'] .pp-dots {
+	fill: none;
+	stroke: var(--pp-gilt);
+	stroke-linecap: round;
+}
+.staging[data-style='paper'] .pp-gold {
+	fill: var(--pp-gilt);
+}
+
+.staging[data-style='paper'] .pp-drape {
+	fill: var(--pp-drape);
+}
+.staging[data-style='paper'] .pp-drape-fold {
+	fill: none;
+	stroke: var(--pp-drape-fold);
+	stroke-linecap: round;
+	opacity: 0.6;
+}
+.staging[data-style='paper'] .pp-swag {
+	fill: var(--pp-swag);
+}
+.staging[data-style='paper'] .pp-swag-alt {
+	fill: var(--pp-swag-alt);
+}
+.staging[data-style='paper'] .pp-swag-fold {
+	fill: none;
+	stroke: color-mix(in oklab, var(--pp-paper), #fff 20%);
+	stroke-linecap: round;
+	opacity: 0.7;
+}
+
+/*
+ * Marquee bulbs, chasing while the show plays and twinkling at the curtain call.
+ * A dim bulb is a lit one with the paper showing through: only its opacity moves,
+ * since Chrome mangles colours animated out of `color-mix()`.
+ */
+.staging[data-style='paper'] .pp-bulb {
+	fill: var(--pp-bulb);
+	fill-opacity: 0.72;
+}
+.staging[data-style='paper'][data-mood='playing'] .pp-bulb {
+	animation: pp-chase 1.6s linear infinite;
+	animation-delay: calc(var(--i) * -0.08s);
+}
+.staging[data-style='paper'][data-mood='ended'] .pp-bulb {
+	animation: pp-twinkle 0.9s ease-in-out infinite alternate;
+	animation-delay: calc(var(--i) * -0.37s);
+}
+@keyframes pp-chase {
+	0%,
+	55%,
+	100% {
+		fill-opacity: 0.72;
+	}
+	70% {
+		fill-opacity: 1;
+	}
+}
+@keyframes pp-twinkle {
+	from {
+		fill-opacity: 0.6;
+	}
+	to {
+		fill-opacity: 1;
+	}
+}
+
+.staging[data-style='paper'] .pp-string {
+	fill: none;
+	stroke: color-mix(in oklab, var(--pp-ink) 70%, transparent);
+}
+.staging[data-style='paper'] .pp-flag {
+	transform-box: fill-box;
+	transform-origin: 50% 0;
+	animation: pp-flutter 3.4s ease-in-out infinite;
+	animation-delay: calc(var(--i) * -0.29s);
+}
+@keyframes pp-flutter {
+	0%,
+	100% {
+		rotate: -5deg;
+	}
+	50% {
+		rotate: 6deg;
+	}
+}
+.staging[data-style='paper'] .pp-flag-shadow {
+	fill: rgb(30 8 18 / 0.18);
+}
+.staging[data-style='paper'] .pp-flag-cream {
+	fill: var(--pp-cream);
+}
+.staging[data-style='paper'] .pp-flag-gold {
+	fill: color-mix(in oklab, var(--pp-gilt) 70%, #fff);
+}
+.staging[data-style='paper'] .pp-flag-rose {
+	fill: color-mix(in oklab, var(--color-rose) 85%, #fff);
+}
+.staging[data-style='paper'] .pp-flag-blush {
+	fill: color-mix(in oklab, var(--drape-4, #f08e9c) 45%, #fff);
+}
+
+/* The crest's words: the title, under a small "tonight". */
+.staging[data-style='paper'] .pp-crest {
+	position: absolute;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.18em;
+	color: var(--pp-ink);
+	text-align: center;
+	pointer-events: none;
+}
+.staging[data-style='paper'] .pp-kicker {
+	font-family: var(--font-sans);
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: 0.32em;
+	text-indent: 0.32em;
+	color: color-mix(in oklab, var(--pp-paper-deep), var(--pp-ink) 25%);
+}
+.staging[data-style='paper'] .pp-crest.is-small .pp-kicker {
+	display: none;
+}
+.staging[data-style='paper'] .pp-title {
+	max-width: 100%;
+	overflow: hidden;
+	font-family: var(--font-display);
+	font-variation-settings:
+		'SOFT' 100,
+		'WONK' 1;
+	line-height: 1.1;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.staging[data-style='paper'] .pp-flag,
+	.staging[data-style='paper'] .pp-bulb,
+	.staging[data-style='paper'] .pp-bow {
+		animation: none !important;
+	}
+}

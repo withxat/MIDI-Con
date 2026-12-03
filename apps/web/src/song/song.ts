@@ -14,10 +14,10 @@ export interface Note {
 
 export interface Performer {
 	category: InstrumentCategory
+	/** The MIDI channels this performer plays, counting a second port's channels from 16. */
+	channels: number[]
 	/** Sorted by start time. */
 	notes: Note[]
-	/** How many MIDI channels this performer plays. */
-	parts: number
 }
 
 export interface Song {
@@ -123,7 +123,7 @@ export function readSong(midi: BasicMIDI, title: string, byline = ''): Song {
 		for (const note of notes) {
 			lastEnd = Math.max(lastEnd, note.end)
 		}
-		performers.push({ category: instrument.id, notes, parts: channelsByCategory.get(instrument.id)!.size })
+		performers.push({ category: instrument.id, channels: [...channelsByCategory.get(instrument.id)!], notes })
 	}
 
 	tempo.sort((a, b) => a.seconds - b.seconds)

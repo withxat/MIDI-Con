@@ -1,0 +1,245 @@
+/*
+ * 拼贴: an arched window of coloured panes, one per performer. A pane is lit
+ * in her colour while she plays and fades to the paper while she rests; on
+ * the night set the panes glow against dark leading instead.
+ */
+.staging[data-style='tiles'] {
+	--gap: clamp(6px, 1cqw, 10px);
+	/* A lit pane is her colour over `--lit-base`; a resting one barely tints `--dim-base`. */
+	--lit-base: var(--color-paper);
+	--dim-base: var(--color-paper);
+	--ink-lit: var(--color-ink);
+	--ink-dim: var(--color-ink);
+	--glass: rgb(255 255 255 / 0.42);
+	background: var(--color-paper-deep);
+}
+
+[data-set='night'] .staging[data-style='tiles'] {
+	--lit-base: #fbf6ff;
+	--dim-base: #2a2960;
+	--ink-lit: #2a2350;
+	--ink-dim: #e9e4ff;
+	--glass: rgb(255 255 255 / 0.4);
+	background: #121132;
+}
+
+/* The same curve as the arch, a gap inside it, so the top row's outer corners are cut like an arched window's. */
+.staging[data-style='tiles'] .wall {
+	position: absolute;
+	inset: var(--gap);
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap);
+	overflow: hidden;
+	border-radius: 50% 50% 13px 13px / calc(24cqh - var(--gap)) calc(24cqh - var(--gap)) 13px 13px;
+}
+
+/* A row of sleepers gives its height away, but keeps enough to show who is dozing there. */
+.staging[data-style='tiles'] .row {
+	display: flex;
+	flex: 1 1 0;
+	gap: var(--gap);
+	min-height: 13cqh;
+}
+
+.staging[data-style='tiles'] .tile {
+	--on: 1;
+	--pad: clamp(13px, 7cqw, 22px);
+	position: relative;
+	flex: 1 1 0;
+	min-width: 0;
+	overflow: hidden;
+	border-radius: clamp(14px, 2.6cqw, 24px);
+	color: color-mix(in oklab, var(--ink-lit) calc(var(--on) * 100%), var(--ink-dim));
+	background: color-mix(
+		in oklab,
+		color-mix(in oklab, var(--accent) 60%, var(--lit-base)) calc(var(--on) * 100%),
+		color-mix(in oklab, var(--accent) 14%, var(--dim-base))
+	);
+	container-type: size;
+}
+
+.staging[data-style='tiles'] .disc {
+	position: absolute;
+	left: 50%;
+	bottom: 3cqh;
+	width: min(80cqh, 86cqw);
+	aspect-ratio: 1;
+	border-radius: 50%;
+	translate: -50% 0;
+	background: var(--glass);
+	scale: calc(0.84 + var(--pulse, 0) * 0.14);
+	opacity: var(--on);
+}
+
+.staging[data-style='tiles'] .tile .sprite {
+	position: absolute;
+	left: 50%;
+	bottom: 7cqh;
+	height: min(64cqh, 76cqw / var(--aspect, 1));
+	translate: -50% 0;
+	transition: filter 600ms ease;
+}
+
+.staging[data-style='tiles'] .asleep .sprite {
+	filter: saturate(0.45) opacity(0.6);
+}
+
+/* Her name, in the pane's top corner; `--align` slides it across, `--drop` lowers it clear of the arch. */
+.staging[data-style='tiles'] .label {
+	position: absolute;
+	top: clamp(11px, 6cqh, 20px);
+	left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--align, 0));
+	display: grid;
+	justify-items: start;
+	gap: 5px;
+	margin: 0;
+	translate: calc(-100% * var(--align, 0)) 0;
+	transform: translateY(var(--drop, 0px));
+	white-space: nowrap;
+}
+
+.staging[data-style='tiles'] .label[data-side='center'] {
+	justify-items: center;
+}
+
+.staging[data-style='tiles'] .label[data-side='end'] {
+	justify-items: end;
+}
+
+.staging[data-style='tiles'] .label b {
+	font: 600 clamp(16px, 6cqw, 29px) / 1 var(--font-display);
+	letter-spacing: 0.02em;
+}
+
+.staging[data-style='tiles'] .label b:lang(en) {
+	font-weight: 500;
+	font-variation-settings:
+		'SOFT' 100,
+		'WONK' 1;
+	letter-spacing: 0;
+}
+
+.staging[data-style='tiles'] .label span {
+	font: italic 300 clamp(11px, 3cqw, 15px) / 1 var(--font-display);
+	opacity: 0.62;
+}
+
+.staging[data-style='tiles'] .label span:lang(zh) {
+	font-style: normal;
+	font-weight: 600;
+	font-size: clamp(10px, 2.6cqw, 13px);
+	letter-spacing: 0.06em;
+}
+
+/* Her notes, rising behind her and thinning out towards the top. */
+.staging[data-style='tiles'] .rise {
+	position: absolute;
+	inset: 0;
+	mask-image: linear-gradient(transparent 2%, #000 30%);
+}
+
+.staging[data-style='tiles'] .rise i {
+	position: absolute;
+	bottom: 40%;
+	width: clamp(6px, 2.4cqw, 12px);
+	height: calc(var(--len) * 28cqh);
+	min-height: clamp(6px, 2.4cqw, 12px);
+	border-radius: 99px;
+	translate: -50% 0;
+	background: #fff;
+	animation: tiles-rise 2.6s linear forwards;
+}
+
+@keyframes tiles-rise {
+	to {
+		transform: translateY(-73cqh);
+	}
+}
+
+.staging[data-style='tiles'] .zzz {
+	position: absolute;
+	left: 74%;
+	top: -4%;
+	font: italic 500 clamp(11px, 9cqw, 22px) / 1 var(--font-display);
+	opacity: 0;
+	transition: opacity 500ms ease;
+}
+
+.staging[data-style='tiles'] .zzz i {
+	display: inline-block;
+	font-size: 0.8em;
+	translate: 0 -0.45em;
+}
+
+.staging[data-style='tiles'] .zzz i + i {
+	font-size: 0.62em;
+	translate: 0 -0.95em;
+}
+
+.staging[data-style='tiles'] .asleep .zzz {
+	opacity: 0.6;
+	animation: tiles-doze 2.4s ease-in-out infinite;
+}
+
+@keyframes tiles-doze {
+	50% {
+		translate: 0 -12%;
+	}
+}
+
+/* A short pane: her name at one end, and her at the other, towards the arch's middle (`--mirror`). */
+@container (max-height: 150px) {
+	.staging[data-style='tiles'] .label {
+		top: 50%;
+		left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--mirror, 0));
+		justify-items: start;
+		translate: calc(-100% * var(--mirror, 0)) -50%;
+	}
+
+	.staging[data-style='tiles'] .label span,
+	.staging[data-style='tiles'] .disc {
+		display: none;
+	}
+
+	.staging[data-style='tiles'] .tile .sprite {
+		left: auto;
+		right: calc(5cqw + (90cqw - min(84cqh * var(--aspect, 1), 56cqw)) * var(--mirror, 0));
+		bottom: 8cqh;
+		height: min(84cqh, 56cqw / var(--aspect, 1));
+		translate: none;
+	}
+}
+
+/* A sliver: the name runs down it, as on a book's spine. */
+@container (max-width: 110px) {
+	.staging[data-style='tiles'] .label {
+		top: clamp(11px, 6cqh, 20px);
+		left: 50%;
+		translate: -50% 0;
+		writing-mode: vertical-rl;
+	}
+
+	.staging[data-style='tiles'] .label span {
+		display: none;
+	}
+
+	/* Short enough to stay below her name. */
+	.staging[data-style='tiles'] .tile .sprite {
+		height: min(64cqh, 76cqw / var(--aspect, 1), 93cqh - 6em);
+	}
+}
+
+/* A sliver of a short pane has room for her alone, dozing. */
+@container (max-width: 110px) and (max-height: 150px) {
+	.staging[data-style='tiles'] .label {
+		display: none;
+	}
+
+	.staging[data-style='tiles'] .tile .sprite {
+		left: 50%;
+		right: auto;
+		height: min(80cqh, 84cqw / var(--aspect, 1));
+		translate: -50% 0;
+	}
+}

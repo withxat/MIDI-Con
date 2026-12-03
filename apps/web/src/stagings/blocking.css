@@ -1,0 +1,523 @@
+/*
+ * 走位 (Blocking): the set fills the arch, and the performers stand on it
+ * where they can be picked up and carried. The floor's sound field and the
+ * wings show only while someone is carried.
+ */
+.staging[data-style='blocking'] {
+	--spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+	isolation: isolate;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.staging[data-style='blocking'] .set {
+	position: absolute;
+	isolation: isolate;
+}
+
+.staging[data-style='blocking'] .backdrop {
+	display: block;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	transition: filter 700ms ease;
+}
+/* A solo: the house dims, and one light stays on her. */
+.staging[data-style='blocking'][data-solo] .backdrop {
+	filter: brightness(0.8) saturate(0.9);
+}
+
+/* A soft cone from above, fading in towards her and out just past her feet. */
+.staging[data-style='blocking'] .beam {
+	position: absolute;
+	top: 0;
+	translate: -50% 0;
+	background: conic-gradient(
+		at 50% -12%,
+		transparent calc(180deg - var(--edge, 10deg) * 1.3),
+		rgb(255 246 228 / 0.45) calc(180deg - var(--edge, 10deg) * 0.55),
+		rgb(255 246 228 / 0.45) calc(180deg + var(--edge, 10deg) * 0.55),
+		transparent calc(180deg + var(--edge, 10deg) * 1.3)
+	);
+	mask-image: linear-gradient(to bottom, transparent, #000 45%, #000 90%, transparent);
+	mix-blend-mode: screen;
+	opacity: 0;
+	transition: opacity 600ms ease;
+	pointer-events: none;
+}
+.staging[data-style='blocking'][data-solo] .beam {
+	opacity: 1;
+}
+
+/* ---------- The sound field, while someone is carried ---------- */
+
+.staging[data-style='blocking'] .guide,
+.staging[data-style='blocking'] .guide-labels {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	transition: opacity 250ms ease;
+	pointer-events: none;
+}
+.staging[data-style='blocking'][data-dragging] .guide,
+.staging[data-style='blocking'][data-dragging] .guide-labels {
+	opacity: 1;
+}
+.staging[data-style='blocking'] .guide .near-0 {
+	stop-color: var(--color-rose);
+	stop-opacity: 0;
+}
+.staging[data-style='blocking'] .guide .near-1 {
+	stop-color: var(--color-rose);
+	stop-opacity: 0.2;
+}
+.staging[data-style='blocking'] .guide .rung,
+.staging[data-style='blocking'] .guide .mid {
+	fill: none;
+	stroke: color-mix(in oklab, var(--color-rose), transparent 35%);
+	stroke-width: 1.3;
+	stroke-dasharray: 2 5;
+	stroke-linecap: round;
+	vector-effect: non-scaling-stroke;
+}
+.staging[data-style='blocking'] .guide .mid {
+	stroke-dasharray: 1 6;
+}
+.staging[data-style='blocking'] .guide .wing {
+	fill: rgb(28 8 18 / 0.42);
+	stroke: var(--color-rose);
+	stroke-width: 1.4;
+	stroke-dasharray: 4 4;
+	vector-effect: non-scaling-stroke;
+}
+.staging[data-style='blocking'] .guide-labels span {
+	position: absolute;
+	translate: -50% -50%;
+	padding: 0.3em 0.8em;
+	border-radius: 999px;
+	font: 500 clamp(10px, 1.6cqw, 13px) / 1.3 var(--font-sans);
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+	text-align: center;
+	color: #fff5ea;
+	background: rgb(28 8 18 / 0.6);
+	backdrop-filter: blur(6px);
+}
+.staging[data-style='blocking'] .guide-labels .front-label {
+	left: 50%;
+	top: 85.5%;
+}
+.staging[data-style='blocking'] .guide-labels .wing-label {
+	top: 48.5%;
+	padding: 0.45em 0.55em;
+	border-radius: 10px;
+	color: #ffd3df;
+}
+
+/* ---------- Performers ---------- */
+
+.staging[data-style='blocking'] .floor-layer,
+.staging[data-style='blocking'] .cast-layer {
+	position: absolute;
+	inset: 0;
+}
+.staging[data-style='blocking'] .floor-layer {
+	pointer-events: none;
+}
+
+.staging[data-style='blocking'] .shadow,
+.staging[data-style='blocking'] .pool,
+.staging[data-style='blocking'] .mark {
+	position: absolute;
+	border-radius: 50%;
+	translate: -50% -50%;
+}
+.staging[data-style='blocking'] .shadow {
+	aspect-ratio: 3.4;
+	background: radial-gradient(closest-side, rgb(30 8 20 / 0.42), rgb(30 8 20 / 0.16) 60%, transparent);
+}
+/* How loud she is in the mix: the light at her feet grows with it. */
+.staging[data-style='blocking'] .pool {
+	aspect-ratio: 3;
+	background: radial-gradient(closest-side, color-mix(in oklab, var(--accent), #fff3dc 45%), transparent);
+	mix-blend-mode: screen;
+}
+/* Her own place, where she sounds as written. */
+.staging[data-style='blocking'] .mark {
+	aspect-ratio: 3.2;
+	border: 1.5px dashed color-mix(in oklab, var(--accent), #fff 35%);
+	background: color-mix(in oklab, var(--accent), transparent 82%);
+	opacity: 0;
+	scale: 0.8;
+	transition:
+		opacity 250ms ease,
+		scale 400ms var(--spring);
+}
+.staging[data-style='blocking'] .mark.on {
+	opacity: 0.85;
+	scale: 1;
+}
+
+.staging[data-style='blocking'] .actor {
+	position: absolute;
+	display: block;
+	padding: 0;
+	border: 0;
+	border-radius: 22%;
+	background: none;
+	transform: translate(-50%, calc(-100% - var(--lift, 0px)));
+	cursor: grab;
+	touch-action: none;
+	-webkit-tap-highlight-color: transparent;
+}
+/* A little more to hold than the picture, more again for a finger. */
+.staging[data-style='blocking'] .actor::before {
+	content: '';
+	position: absolute;
+	inset: 4% -8% -6%;
+}
+@media (pointer: coarse) {
+	.staging[data-style='blocking'] .actor::before {
+		inset: -4% -16% -12%;
+	}
+}
+.staging[data-style='blocking'] .actor.held {
+	cursor: grabbing;
+}
+.staging[data-style='blocking'] .actor:focus-visible {
+	outline-offset: 4px;
+}
+
+.staging[data-style='blocking'] .carry {
+	position: absolute;
+	inset: 0;
+	transform-origin: var(--origin, 50% 100%);
+	transform: translateY(calc(-1 * var(--bounce, 0px))) rotate(var(--swing, 0deg))
+		scale(var(--land-x, 1), var(--land-y, 1));
+	transition:
+		translate 300ms var(--spring),
+		scale 500ms var(--spring),
+		rotate 500ms ease;
+}
+.staging[data-style='blocking'] .carry > .sprite {
+	width: 100%;
+	height: 100%;
+}
+.staging[data-style='blocking'] .sprite img {
+	transition: filter 500ms ease;
+}
+.staging[data-style='blocking'] .actor.held .sprite img {
+	filter: drop-shadow(0 16px 12px rgb(30 6 16 / 0.35));
+}
+.staging[data-style='blocking'] .actor.muted .sprite img {
+	filter: brightness(0.76) saturate(0.4);
+}
+/* Resting in the wings: greyed, a little smaller, nodding off. */
+.staging[data-style='blocking'] .actor.resting .sprite img {
+	filter: grayscale(0.65) brightness(0.68);
+}
+.staging[data-style='blocking'] .actor.resting .carry {
+	scale: 0.9;
+	rotate: -3deg;
+}
+@media (hover: hover) {
+	.staging[data-style='blocking'] .actor:not(.held, .resting):hover .carry {
+		translate: 0 -1.5%;
+	}
+}
+
+.staging[data-style='blocking'] .tag {
+	position: absolute;
+	left: 50%;
+	top: 2%;
+	translate: -50% -100%;
+	padding: 0.32em 0.85em;
+	border-radius: 999px;
+	font: 600 clamp(10px, 1.5cqw, 12.5px) / 1.1 var(--font-sans);
+	letter-spacing: 0.06em;
+	white-space: nowrap;
+	color: #fff;
+	background: var(--color-rose);
+	box-shadow: 0 6px 14px -6px rgb(30 6 16 / 0.55);
+	opacity: 0;
+	scale: 0.6;
+	transition:
+		opacity 250ms ease,
+		scale 450ms var(--spring);
+	pointer-events: none;
+}
+.staging[data-style='blocking'] .actor.solo .tag,
+.staging[data-style='blocking'] .actor.landed .tag {
+	opacity: 1;
+	scale: 1;
+}
+.staging[data-style='blocking'] .actor.resting .tag {
+	color: var(--color-ink);
+	background: var(--color-paper);
+}
+
+.staging[data-style='blocking'] .zz {
+	position: absolute;
+	right: 26%;
+	top: 4%;
+	opacity: 0;
+	transition: opacity 400ms ease;
+	pointer-events: none;
+}
+.staging[data-style='blocking'] .actor.resting:not(.landed) .zz {
+	opacity: 1;
+	transition-delay: 300ms;
+}
+.staging[data-style='blocking'] .zz i {
+	position: absolute;
+	font: italic 700 clamp(14px, 2.5cqw, 21px) / 1 var(--font-display);
+	color: var(--color-rose);
+	text-shadow:
+		0 0 2px #fff,
+		0 0 6px rgb(255 255 255 / 0.8);
+	opacity: 0;
+	animation: blocking-doze 2.7s ease-out infinite;
+}
+.staging[data-style='blocking'] .zz i:nth-child(2) {
+	animation-delay: 0.9s;
+}
+.staging[data-style='blocking'] .zz i:nth-child(3) {
+	animation-delay: 1.8s;
+}
+@keyframes blocking-doze {
+	0% {
+		opacity: 0;
+		transform: translate(0, 0) scale(0.6);
+	}
+	25% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: translate(1.1em, -1.6em) scale(1.15) rotate(12deg);
+	}
+}
+
+.staging[data-style='blocking'] .puff {
+	position: absolute;
+	width: 1%;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	background: rgb(255 244 230 / 0.75);
+	translate: -50% -50%;
+	animation: blocking-puff 600ms ease-out forwards;
+	pointer-events: none;
+}
+@keyframes blocking-puff {
+	to {
+		opacity: 0;
+		transform: translate(var(--dx), var(--dy)) scale(1.8);
+	}
+}
+
+/* ---------- What she would sound like there ---------- */
+
+.staging[data-style='blocking'] .readout {
+	position: absolute;
+	z-index: 3000;
+	margin: 0;
+	translate: -50% -100%;
+	padding: 0.5em 1em;
+	border-radius: 999px;
+	font: 500 clamp(11px, 1.75cqw, 14px) / 1.2 var(--font-sans);
+	white-space: nowrap;
+	color: var(--color-ink);
+	background: var(--color-paper);
+	box-shadow:
+		0 0 0 1px rgb(195 154 82 / 0.45),
+		0 12px 26px -12px rgb(30 6 16 / 0.6);
+	opacity: 0;
+	scale: 0.92;
+	transition:
+		opacity 150ms ease,
+		scale 300ms var(--spring);
+	pointer-events: none;
+}
+.staging[data-style='blocking'] .readout b {
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--color-rose);
+}
+.staging[data-style='blocking'][data-dragging] .readout {
+	opacity: 1;
+	scale: 1;
+}
+
+/* Everyone in the wings: the empty stage says how to call them back. */
+.staging[data-style='blocking'] .empty-note {
+	position: absolute;
+	left: 50%;
+	top: 69%;
+	display: grid;
+	gap: 0.45em;
+	justify-items: center;
+	margin: 0;
+	padding: 0.9em 1.5em;
+	border-radius: 18px;
+	translate: -50% -50%;
+	font: 500 clamp(14px, 2.6cqw, 22px) / 1.2 var(--font-display);
+	white-space: nowrap;
+	color: var(--color-ink);
+	background: color-mix(in oklab, var(--color-paper), transparent 12%);
+	box-shadow: 0 14px 30px -16px rgb(30 6 16 / 0.6);
+	opacity: 0;
+	scale: 0.92;
+	transition:
+		opacity 400ms ease,
+		scale 600ms var(--spring);
+	pointer-events: none;
+}
+.staging[data-style='blocking'] .empty-note span {
+	font: 400 clamp(11px, 1.6cqw, 13px) / 1.2 var(--font-sans);
+	opacity: 0.7;
+}
+.staging[data-style='blocking'][data-empty] .empty-note {
+	opacity: 1;
+	scale: 1;
+	transition-delay: 500ms;
+}
+
+/* ---------- A ghost hand shows the first move once ---------- */
+
+.staging[data-style='blocking'] .coach {
+	position: absolute;
+	z-index: 2500;
+	opacity: 0;
+	transition: opacity 400ms ease;
+	pointer-events: none;
+}
+.staging[data-style='blocking'][data-coach]:not([data-dragging]) .coach {
+	opacity: 1;
+}
+.staging[data-style='blocking'] .coach .hand {
+	width: clamp(24px, 4.2cqw, 34px);
+	height: clamp(24px, 4.2cqw, 34px);
+	fill: #fffaf3;
+	stroke: #3a1c29;
+	stroke-width: 1.2;
+	filter: drop-shadow(0 4px 6px rgb(30 6 16 / 0.45));
+}
+.staging[data-style='blocking'][data-coach] .coach .hand {
+	animation: blocking-coach 2.6s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+}
+.staging[data-style='blocking'] .coach p {
+	position: absolute;
+	left: clamp(12px, 2.1cqw, 17px);
+	top: calc(-1 * var(--head, 60px));
+	translate: -50% -100%;
+	margin: 0;
+	padding: 0.5em 1em;
+	border-radius: 999px;
+	font: 500 clamp(11px, 1.75cqw, 14px) / 1.2 var(--font-sans);
+	white-space: nowrap;
+	color: var(--color-ink);
+	background: var(--color-paper);
+	box-shadow:
+		0 0 0 1px rgb(195 154 82 / 0.45),
+		0 12px 26px -12px rgb(30 6 16 / 0.6);
+}
+@keyframes blocking-coach {
+	0% {
+		opacity: 0;
+		transform: translate(0, 0) scale(1);
+	}
+	12% {
+		opacity: 1;
+		transform: translate(0, 0) scale(1);
+	}
+	22% {
+		transform: translate(0, 0) scale(0.86);
+	}
+	70% {
+		opacity: 1;
+		transform: translate(0, var(--to-y, 60px)) scale(0.86);
+	}
+	82%,
+	100% {
+		opacity: 0;
+		transform: translate(0, var(--to-y, 60px)) scale(1);
+	}
+}
+
+/* ---------- Back to places ---------- */
+
+.staging[data-style='blocking'] .reset {
+	position: absolute;
+	z-index: 1;
+	left: 50%;
+	bottom: 3.5%;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45em;
+	min-height: 32px;
+	padding: 0 1em 0 0.85em;
+	border-radius: 999px;
+	font: 500 clamp(11px, 1.7cqw, 13px) / 1 var(--font-sans);
+	white-space: nowrap;
+	color: var(--color-ink);
+	background: color-mix(in oklab, var(--color-paper), transparent 10%);
+	backdrop-filter: blur(8px);
+	box-shadow:
+		0 0 0 1px rgb(195 154 82 / 0.5),
+		0 10px 22px -12px rgb(30 6 16 / 0.7);
+	translate: -50% 6px;
+	opacity: 0;
+	visibility: hidden;
+	transition:
+		opacity 300ms ease,
+		translate 450ms var(--spring),
+		scale 300ms var(--spring),
+		visibility 0s linear 300ms;
+}
+.staging[data-style='blocking'][data-moved] .reset {
+	translate: -50% 0;
+	opacity: 1;
+	visibility: visible;
+	transition:
+		opacity 300ms ease,
+		translate 450ms var(--spring),
+		scale 300ms var(--spring);
+}
+.staging[data-style='blocking'] .reset svg {
+	width: 1.05em;
+	height: 1.05em;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+@media (hover: hover) {
+	.staging[data-style='blocking'] .reset:hover {
+		scale: 1.05;
+	}
+}
+@media (pointer: coarse) {
+	.staging[data-style='blocking'] .reset {
+		min-height: 36px;
+	}
+}
+
+.staging[data-style='blocking'] .help {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.staging[data-style='blocking'] .zz i,
+	.staging[data-style='blocking'] .coach .hand {
+		animation-duration: 6s;
+	}
+}

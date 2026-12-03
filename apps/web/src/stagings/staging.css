@@ -1,0 +1,30 @@
+/*
+ * What every stage style shares: its root fills the arch, and `Sprite`
+ * pictures move by the custom properties `Sprite.frame` sets. Each style's
+ * own rules are in `<style>.css`, under `.staging[data-style='<style>']`.
+ */
+.staging {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	container-type: size;
+	/* A style's own z-indexes stay inside it, under the page's curtain. */
+	isolation: isolate;
+}
+
+.staging .sprite {
+	position: relative;
+	transform-origin: 50% 100%;
+	transform: translateY(var(--hop, 0%)) rotate(var(--sway, 0deg)) scale(var(--sx, 1), var(--sy, 1));
+	will-change: transform;
+}
+
+.staging .sprite img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	object-position: 50% 100%;
+	pointer-events: none;
+	user-select: none;
+}

@@ -1,0 +1,416 @@
+/*
+ * 首映 · Premiere: the song as a short film inside the arch. `premiere.ts`
+ * moves the camera, the bars, the house lights and the credits every frame;
+ * these rules draw them. Reveals come in as custom properties from 0 to 1.
+ */
+.staging[data-style='premiere'] {
+	--night: #0b0407;
+	--cream: #fbf1e6;
+	--gilt: #f3dcae;
+	color: var(--cream);
+	background: #1a0b12;
+	user-select: none;
+}
+
+/* ---------- The set, at the painting's own size; the camera scales it ---------- */
+
+.staging[data-style='premiere'] .world {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 1402px;
+	height: 1122px;
+	transform-origin: 0 0;
+	will-change: transform;
+}
+
+.staging[data-style='premiere'] .backdrop {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
+/* Warm light at a performer's feet while they play. */
+.staging[data-style='premiere'] .pool {
+	position: absolute;
+	z-index: 5;
+	width: 15%;
+	aspect-ratio: 3;
+	translate: -50% -55%;
+	border-radius: 50%;
+	background: radial-gradient(closest-side, color-mix(in oklab, var(--accent), #fff2cf 45%), transparent);
+	mix-blend-mode: screen;
+	opacity: calc(var(--level, 0) * 0.75);
+	pointer-events: none;
+}
+
+/* A performer: hops into place at their first note, feet anchored where the layout stands them. */
+.staging[data-style='premiere'] .actor {
+	position: absolute;
+	transform-origin: 50% 100%;
+	transform: translate(-50%, calc(-100% + var(--rise, 0%))) scale(var(--grow, 1));
+	opacity: 0;
+}
+.staging[data-style='premiere'] .actor .sprite {
+	width: 100%;
+	height: 100%;
+}
+.staging[data-style='premiere'] .actor .sprite img {
+	filter: drop-shadow(0 10px 6px rgb(20 4 10 / 0.42));
+}
+
+/* The ring of light that spreads across the floor as they arrive. */
+.staging[data-style='premiere'] .ring {
+	position: absolute;
+	left: 50%;
+	bottom: 0;
+	width: 118%;
+	aspect-ratio: 3.6;
+	translate: -50% 50%;
+	border: 3px solid color-mix(in oklab, var(--accent), #fff6e0 55%);
+	border-radius: 50%;
+	box-shadow: 0 0 22px 2px color-mix(in oklab, var(--accent), transparent 45%);
+	opacity: calc(var(--twinkle, 0) * 0.85);
+	scale: calc(0.3 + var(--travel, 1) * 0.8);
+	pointer-events: none;
+}
+
+/* And a little burst of four-pointed sparkles. */
+.staging[data-style='premiere'] .burst {
+	position: absolute;
+	left: 50%;
+	top: 40%;
+	pointer-events: none;
+}
+.staging[data-style='premiere'] .burst i {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: var(--size);
+	height: var(--size);
+	background: #fff3cf;
+	clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+	opacity: var(--twinkle, 0);
+	translate: calc(-50% + var(--x) * var(--travel, 1)) calc(-50% + var(--y) * var(--travel, 1));
+	rotate: calc(var(--travel, 1) * 90deg);
+	scale: calc(0.3 + var(--twinkle, 0) * 0.9);
+}
+.staging[data-style='premiere'] .burst i:nth-child(even) {
+	background: color-mix(in oklab, var(--accent), #fff 40%);
+}
+
+/*
+ * The follow-spot: everything outside the light is multiplied darker (white
+ * leaves the stage as it is), and the light itself is a touch warm.
+ */
+.staging[data-style='premiere'] .spot {
+	position: absolute;
+	inset: 0;
+	z-index: 500;
+	background-color: rgb(100 88 104);
+	mix-blend-mode: multiply;
+	opacity: 0;
+	pointer-events: none;
+}
+.staging[data-style='premiere'] .glow {
+	position: absolute;
+	inset: 0;
+	z-index: 501;
+	mix-blend-mode: screen;
+	opacity: 0;
+	pointer-events: none;
+}
+
+/* ---------- The house ---------- */
+
+.staging[data-style='premiere'] .vignette {
+	position: absolute;
+	inset: 0;
+	background: radial-gradient(90% 85% at 50% 56%, transparent 58%, rgb(12 3 8 / 0.45));
+	pointer-events: none;
+}
+
+/* The house lights: dark under the titles and the credits, a little down for a pause, with the stage a touch out of focus. */
+.staging[data-style='premiere'] .shade {
+	position: absolute;
+	inset: 0;
+	background: #0e0408;
+	opacity: 0;
+	backdrop-filter: blur(2.5px);
+	pointer-events: none;
+}
+
+.staging[data-style='premiere'] .grain {
+	position: absolute;
+	inset: -50%;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.95 0 0 0 0 0.9 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+	opacity: 0.06;
+	mix-blend-mode: overlay;
+	animation: premiere-grain 0.9s steps(4) infinite;
+	pointer-events: none;
+}
+@keyframes premiere-grain {
+	25% {
+		transform: translate(-3%, 2%);
+	}
+	50% {
+		transform: translate(2%, -4%);
+	}
+	75% {
+		transform: translate(-4%, -2%);
+	}
+}
+
+/*
+ * The letterbox: a window the shape of the arch, its top and bottom pulled
+ * in, with the dark all around it. The top bar curves with the arch and
+ * thins away at its shoulders.
+ */
+.staging[data-style='premiere'] .matte {
+	position: absolute;
+	inset: 0;
+	border-radius: 50% 50% 14px 14px / 24cqh 24cqh 14px 14px;
+	box-shadow:
+		0 0 0 1px rgb(243 220 174 / 0.16),
+		0 0 0 100cqmax var(--night);
+	pointer-events: none;
+}
+
+/* ---------- Opening titles ---------- */
+
+.staging[data-style='premiere'] .titles {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	padding: 16cqh 11cqw 6cqh;
+	text-align: center;
+	text-shadow: 0 2px 24px rgb(10 2 6 / 0.6);
+	opacity: var(--out, 1);
+	translate: 0 calc((1 - var(--out, 1)) * -1.5cqh);
+	pointer-events: none;
+}
+.staging[data-style='premiere'] .titles .kicker {
+	margin: 0;
+	/* Letter-spacing trails the last letter; the padding puts it back in the middle. */
+	padding-left: 0.42em;
+	font: 600 clamp(9px, 1.45cqw, 12px) / 1 var(--font-sans);
+	letter-spacing: 0.42em;
+	text-transform: uppercase;
+	color: var(--gilt);
+	opacity: calc(var(--kicker, 0) * 0.9);
+}
+.staging[data-style='premiere'] .titles .rule {
+	width: calc(var(--kicker, 0) * 9cqw);
+	height: 1px;
+	margin: 2.4cqh 0 2.6cqh;
+	background: linear-gradient(90deg, transparent, var(--gilt), transparent);
+}
+.staging[data-style='premiere'] .titles .title {
+	margin: 0;
+	font: 400 clamp(28px, 8.4cqw, 84px) / 1.08 var(--font-display);
+	font-variation-settings: var(--font-display--font-variation-settings);
+	letter-spacing: calc((1 - var(--title, 0)) * 0.22em);
+	text-wrap: balance;
+	opacity: var(--title, 0);
+	filter: blur(calc((1 - var(--title, 0)) * 8px));
+}
+.staging[data-style='premiere'] .titles .byline {
+	margin: 2.4cqh 0 0;
+	font: italic 300 clamp(13px, 2.3cqw, 20px) / 1.35 var(--font-display);
+	color: rgb(251 241 230 / 0.74);
+	opacity: var(--byline, 0);
+	translate: 0 calc((1 - var(--byline, 0)) * 0.5em);
+}
+
+/* ---------- Captions: who just walked on, low on the left, clear of the arch's shoulders ---------- */
+
+.staging[data-style='premiere'] .lower {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+.staging[data-style='premiere'] .caption {
+	position: absolute;
+	left: 6.5cqw;
+	bottom: 11.5cqh;
+	display: flex;
+	align-items: center;
+	gap: clamp(10px, 1.8cqw, 16px);
+	opacity: calc(var(--in, 0) * (1 - var(--out, 0)));
+	translate: calc((1 - var(--in, 0)) * -18px - var(--out, 0) * 8px) 0;
+	filter: blur(calc((1 - var(--in, 0)) * 5px + var(--out, 0) * 3px));
+}
+.staging[data-style='premiere'] .caption .faces {
+	display: flex;
+}
+.staging[data-style='premiere'] .caption .face {
+	--face: clamp(38px, 7.2cqw, 60px);
+	margin-right: calc(var(--face) * -0.24);
+	box-shadow:
+		0 0 0 2px var(--cream),
+		0 10px 20px -8px rgb(0 0 0 / 0.7);
+}
+.staging[data-style='premiere'] .caption .face:last-child {
+	margin-right: 0;
+}
+.staging[data-style='premiere'] .caption .words {
+	padding-left: clamp(10px, 1.8cqw, 15px);
+	border-left: 1px solid rgb(243 220 174 / 0.85);
+	text-shadow: 0 2px 14px rgb(0 0 0 / 0.75);
+}
+.staging[data-style='premiere'] .caption .kicker {
+	margin: 0;
+	font: 600 clamp(9px, 1.25cqw, 11px) / 1 var(--font-sans);
+	letter-spacing: 0.32em;
+	text-transform: uppercase;
+	color: var(--gilt);
+}
+.staging[data-style='premiere'] .caption .name {
+	margin: 0.4em 0 0;
+	font: 400 clamp(18px, 3.5cqw, 30px) / 1.08 var(--font-display);
+	font-variation-settings: var(--font-display--font-variation-settings);
+}
+.staging[data-style='premiere'] .caption .other {
+	margin: 0.3em 0 0;
+	font: italic 300 clamp(12px, 1.9cqw, 16px) / 1.2 var(--font-display);
+	color: rgb(251 241 230 / 0.74);
+}
+
+/* A small round portrait, in the caption and in the credits. */
+.staging[data-style='premiere'] .face {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: var(--face);
+	height: var(--face);
+	overflow: hidden;
+	border-radius: 50%;
+	background: radial-gradient(
+		circle at 50% 70%,
+		color-mix(in oklab, var(--accent), #fff 30%),
+		color-mix(in oklab, var(--accent), #3a1020 55%)
+	);
+}
+.staging[data-style='premiere'] .face img {
+	width: 88%;
+	height: 88%;
+	object-fit: contain;
+	translate: 0 9%;
+}
+
+/* ---------- End credits ---------- */
+
+.staging[data-style='premiere'] .credits {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	/* Lines fade out as they rise into the dome, so the arch never cuts one off. */
+	mask-image: linear-gradient(to bottom, transparent 7%, #000 25%, #000 86%, transparent 97%);
+	pointer-events: none;
+}
+.staging[data-style='premiere'] .roll {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	display: grid;
+	justify-items: center;
+	padding: 0 14cqw;
+	text-align: center;
+	text-shadow: 0 2px 16px rgb(10 2 6 / 0.7);
+	will-change: transform;
+}
+/* As Fin settles, everything before it dissolves. */
+.staging[data-style='premiere'] .roll > :not(.fin) {
+	opacity: calc(1 - var(--fin, 0));
+}
+.staging[data-style='premiere'] .credits .kicker {
+	margin: 6cqh 0 2.4cqh;
+	padding-left: 0.4em;
+	font: 600 clamp(9px, 1.35cqw, 11px) / 1 var(--font-sans);
+	letter-spacing: 0.4em;
+	text-transform: uppercase;
+	color: var(--gilt);
+}
+.staging[data-style='premiere'] .credits .kicker:first-child {
+	margin-top: 0;
+}
+.staging[data-style='premiere'] .credits .cast {
+	display: grid;
+	gap: clamp(7px, 1.5cqh, 12px);
+	width: min(25rem, 100%);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.staging[data-style='premiere'] .credits li {
+	display: grid;
+	grid-template-columns: auto auto 1fr auto;
+	align-items: center;
+	gap: clamp(8px, 1.6cqw, 12px);
+}
+.staging[data-style='premiere'] .credits .face {
+	--face: clamp(26px, 4.6cqw, 40px);
+	box-shadow: 0 0 0 1.5px rgb(251 241 230 / 0.8);
+}
+.staging[data-style='premiere'] .credits .name {
+	font: 400 clamp(15px, 2.5cqw, 20px) / 1 var(--font-display);
+}
+.staging[data-style='premiere'] .credits .leader {
+	height: 1px;
+	border-bottom: 1.5px dotted rgb(251 241 230 / 0.3);
+}
+.staging[data-style='premiere'] .credits li .other {
+	font: italic 400 clamp(13px, 2.1cqw, 16px) / 1 var(--font-display);
+	color: rgb(251 241 230 / 0.78);
+}
+.staging[data-style='premiere'] .credits .piece {
+	margin: 0;
+	font: 400 clamp(18px, 3.3cqw, 26px) / 1.25 var(--font-display);
+	text-wrap: balance;
+}
+.staging[data-style='premiere'] .credits .by {
+	margin: 0.45em 0 0;
+	font: italic 300 clamp(13px, 2.1cqw, 17px) / 1.3 var(--font-display);
+	color: rgb(251 241 230 / 0.7);
+}
+.staging[data-style='premiere'] .fin {
+	display: grid;
+	justify-items: center;
+	margin-top: 24cqh;
+	opacity: calc(0.3 + var(--fin, 0) * 0.7);
+	scale: calc(0.94 + var(--fin, 0) * 0.06);
+}
+.staging[data-style='premiere'] .fin .mark {
+	margin: 0;
+	font: 400 clamp(44px, 12cqmin, 100px) / 1 var(--font-display);
+	font-variation-settings: var(--font-display--font-variation-settings);
+}
+.staging[data-style='premiere'] .fin .rule {
+	width: calc(var(--fin, 0) * 12cqw);
+	height: 1px;
+	margin: 1.8cqh 0;
+	background: linear-gradient(90deg, transparent, var(--gilt), transparent);
+}
+.staging[data-style='premiere'] .fin .other {
+	margin: 0;
+	font: italic 300 clamp(15px, 2.6cqw, 22px) / 1 var(--font-display);
+	letter-spacing: 0.06em;
+	color: var(--gilt);
+}
+
+/* Chinese has no italic; a slanted serif only looks broken. */
+.staging[data-style='premiere'] :is(.byline, .other, .by):lang(zh) {
+	font-style: normal;
+	letter-spacing: 0.06em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.staging[data-style='premiere'] .grain {
+		animation: none;
+	}
+}

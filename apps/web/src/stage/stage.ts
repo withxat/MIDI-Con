@@ -2,6 +2,7 @@ import type { Node, Texture, UniformNode } from 'three/webgpu'
 
 import type { InstrumentCategory } from '../song/instruments'
 import type { Performer, Song } from '../song/song'
+import type { StageMood, StageView } from './view'
 
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { clamp, color, dot, float, Fn, length, Loop, mix, pass, smoothstep, texture, uniform, uniformArray, uv, vec2, vec3, vec4 } from 'three/tsl'
@@ -14,8 +15,6 @@ import { NoteParticles } from './notes'
 import { currentSet, sets } from './sets'
 
 type FloatInput = Node<'float'> | number
-
-export type StageMood = 'empty' | 'ended' | 'paused' | 'playing' | 'ready'
 
 interface Lighting {
 	/** Light on the whole stage. */
@@ -98,7 +97,7 @@ function loadTexture(src: string) {
  * frame reads the time and works out who is playing from the parsed notes,
  * so nothing per-frame goes through React.
  */
-export class Stage {
+export class Stage implements StageView {
 	private actors: Actor[] = []
 	private readonly camera = new OrthographicCamera()
 	private clock: () => number = () => 0

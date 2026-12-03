@@ -1,0 +1,257 @@
+/*
+ * 八音盒: the stage above, and a music box across the bottom of the arch,
+ * where the roll runs through a brass comb beside its crank. The box is
+ * lined with the set's own velvet and trimmed in its gold.
+ */
+.staging[data-style='musicbox'] {
+	--tray-h: clamp(128px, 36cqh, 250px);
+	--crank-size: calc(var(--tray-h) - 56px);
+	--brass: #c9a25e;
+	--brass-light: #f3dca4;
+	--brass-dark: #7d5a2a;
+
+	/* The performers' z-indexes stay in here, under the page's curtain. */
+	isolation: isolate;
+	background: #1a0b12;
+	user-select: none;
+	-webkit-user-select: none;
+
+	/* The stage: the set's painting, cropped so its floor meets the top of the box. */
+	& .mb-stage {
+		position: absolute;
+		inset: 0 0 calc(var(--tray-h) - 6px);
+		overflow: hidden;
+	}
+
+	& .mb-set {
+		position: absolute;
+	}
+
+	& .mb-backdrop {
+		display: block;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+	}
+
+	/* Wind-up dancers: they lean in turn on the beat; `Sprite` makes them hop on their notes. */
+	& .mb-actor {
+		position: absolute;
+		translate: -50% -100%;
+		transform-origin: 50% 100%;
+		filter: drop-shadow(0 6px 4px rgb(30 6 14 / 0.35)) brightness(calc(0.94 + var(--level, 0) * 0.1));
+	}
+
+	& .mb-actor .sprite {
+		height: 100%;
+	}
+
+	& .mb-pool {
+		position: absolute;
+		aspect-ratio: 3 / 1;
+		translate: -50% -55%;
+		border-radius: 50%;
+		background: radial-gradient(closest-side, color-mix(in oklab, var(--accent), #fff2cf 45%), transparent);
+		mix-blend-mode: screen;
+		opacity: calc(var(--level, 0) * 0.85);
+	}
+
+	/* The house lights: down while the box plays, half up while it rests. */
+	& .mb-house {
+		position: absolute;
+		inset: 0 0 calc(var(--tray-h) - 6px);
+		background:
+			radial-gradient(120% 80% at 50% 78%, rgb(36 8 18 / 0.35), rgb(26 4 12 / 0.75)),
+			linear-gradient(to bottom, transparent 70%, rgb(26 4 12 / 0.45));
+		opacity: 0.6;
+		transition: opacity 1.4s ease;
+		pointer-events: none;
+	}
+
+	&[data-mood='playing'] .mb-house {
+		opacity: 0.12;
+	}
+
+	/* The box: a velvet-lined case with a gilt rim, the roll on the left and the crank on the right. */
+	& .mb-tray {
+		position: absolute;
+		inset: auto 0 0;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) var(--crank-size);
+		/* A fixed row, so the canvas's own pixel size never feeds back into the layout. */
+		grid-template-rows: minmax(0, 1fr);
+		align-items: center;
+		gap: clamp(8px, 2.2cqw, 20px);
+		height: var(--tray-h);
+		padding: 14px clamp(12px, 2.6cqw, 22px) 16px;
+		background:
+			radial-gradient(80% 140% at 50% 0%, rgb(255 230 200 / 0.12), transparent 60%),
+			linear-gradient(to bottom, rgb(255 255 255 / 0.06), transparent 22%, rgb(0 0 0 / 0.28)),
+			color-mix(in oklab, var(--color-velvet, #5c0f2b) 78%, #12040a);
+		box-shadow:
+			0 -1px 0 var(--brass-light),
+			0 -4px 0 var(--brass),
+			0 -5px 0 var(--brass-dark),
+			0 -18px 26px -10px rgb(10 2 6 / 0.55),
+			inset 0 10px 18px -12px rgb(0 0 0 / 0.6);
+	}
+
+	/* Quilted lining: a brass pin at every crossing, faint enough to stay behind the roll. */
+	& .mb-tray::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background:
+			radial-gradient(circle, rgb(243 220 164 / 0.38) 0 1.4px, transparent 1.9px) 0 0 / 26px 26px,
+			radial-gradient(circle, rgb(255 255 255 / 0.05) 0 10px, transparent 13px) 13px 13px / 26px 26px;
+		pointer-events: none;
+	}
+
+	/* The slot the paper runs in. */
+	& .mb-roll {
+		position: relative;
+		height: 100%;
+		min-width: 0;
+		border-radius: 10px;
+		background: rgb(18 6 10 / 0.55);
+		box-shadow:
+			inset 0 2px 6px rgb(0 0 0 / 0.55),
+			0 0 0 1px rgb(243 220 164 / 0.35),
+			0 1px 0 1px rgb(255 240 210 / 0.08);
+		cursor: grab;
+		touch-action: none;
+	}
+
+	&[data-dragging] .mb-roll {
+		cursor: grabbing;
+	}
+
+	& .mb-roll:focus-visible {
+		outline: 1.5px solid var(--color-rose);
+		outline-offset: 3px;
+	}
+
+	& .mb-roll canvas {
+		position: absolute;
+		inset: 0;
+		display: block;
+		width: 100%;
+		height: 100%;
+		border-radius: inherit;
+	}
+
+	/* The crank, on its brass gearbox face. */
+	& .mb-crank {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: var(--crank-size);
+		height: var(--crank-size);
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: none;
+		touch-action: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	& .mb-crank::before {
+		content: '';
+		position: absolute;
+		inset: 16%;
+		border-radius: 50%;
+		background:
+			repeating-radial-gradient(circle, transparent 0 4px, rgb(90 60 20 / 0.22) 4px 5px),
+			radial-gradient(circle at 38% 32%, #fbe7b8, #c49a52 55%, #85612c);
+		box-shadow:
+			0 0 0 2.5px rgb(26 6 12 / 0.7),
+			0 0 0 4px rgb(243 220 164 / 0.55),
+			0 10px 18px -8px rgb(0 0 0 / 0.8);
+	}
+
+	& .mb-crank svg {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+		filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.45));
+		transition: scale 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+
+	& .mb-crank:active svg {
+		scale: 0.95;
+	}
+
+	@media (hover: hover) {
+		& .mb-crank:hover svg {
+			scale: 1.05;
+		}
+	}
+
+	& .mb-crank:focus-visible {
+		outline: 1.5px solid var(--color-rose);
+		outline-offset: 2px;
+	}
+
+	& .mb-arm-bar {
+		fill: #d9b673;
+		stroke: var(--brass-dark);
+		stroke-width: 1.5;
+	}
+
+	& .mb-knob {
+		fill: #fbe9ee;
+		stroke: #a57c3f;
+		stroke-width: 2;
+	}
+
+	& .mb-knob-dot {
+		fill: var(--color-rose);
+	}
+
+	& .mb-hub {
+		fill: #e8c987;
+		stroke: var(--brass-dark);
+		stroke-width: 2;
+	}
+
+	& .mb-hub-dot {
+		fill: var(--brass-dark);
+	}
+
+	/* While the box rests, the crank gives a little nudge now and then. */
+	&:is([data-mood='ready'], [data-mood='paused']) .mb-crank svg {
+		animation: mb-nudge 2.8s ease-in-out 1s infinite;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&:is([data-mood='ready'], [data-mood='paused']) .mb-crank svg {
+			animation: none;
+		}
+	}
+
+	/* A phone's small arch: the roll takes a larger share, and the crank gives it width. */
+	@container (max-width: 480px) {
+		--tray-h: clamp(120px, 44cqh, 184px);
+		--crank-size: 76px;
+
+		& .mb-tray {
+			gap: 8px;
+			padding: 12px 10px 14px;
+		}
+	}
+}
+
+@keyframes mb-nudge {
+	0%,
+	70%,
+	100% {
+		rotate: 0deg;
+	}
+	80% {
+		rotate: 24deg;
+	}
+	90% {
+		rotate: -6deg;
+	}
+}

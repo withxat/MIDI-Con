@@ -90,6 +90,37 @@ export class Player {
 		this.sequencer.currentTime = time
 	}
 
+	/**
+	 * How loud (0 silent, 1 as written) and where (-1 left to 1 right, 0 as
+	 * written) some channels play, on top of what the song asks for. Stays
+	 * until set again, across songs.
+	 */
+	mix(channels: readonly number[], gain: number, pan: number) {
+		for (const channel of channels) {
+			this.sequencer.synth.midiChannels[channel]?.setSystemParameter('gain', gain)
+			this.sequencer.synth.midiChannels[channel]?.setSystemParameter('pan', pan)
+		}
+	}
+
+	/** Every channel but the drums plays General MIDI's music box (program 10) while `on`, across songs. */
+	setMusicBox(on: boolean) {
+		const { synth } = this.sequencer
+		for (const [channel, midiChannel] of synth.midiChannels.entries()) {
+			if (channel % 16 === 9) {
+				continue
+			}
+			midiChannel.setSystemParameter('presetLock', false)
+			if (on) {
+				synth.programChange(channel, 10)
+				midiChannel.setSystemParameter('presetLock', true)
+			}
+		}
+		if (!on) {
+			// Seeking replays the song's own program changes up to here.
+			this.seek(this.currentTime)
+		}
+	}
+
 	/** Call from a click or key press, so a later file drop can start the music without another one. */
 	unlock() {
 		if (this.context.state === 'suspended') {

@@ -10,6 +10,7 @@ The app calls itself **Midicon**.
 - **Sound**: [SpessaSynth](https://github.com/spessasus/SpessaSynth) plays the file through a SoundFont in an AudioWorklet.
 - **Sync**: one parser feeds both the sound and the stage, and every frame reads the sequencer's clock, so a performer moves exactly when their note sounds. Per-frame work happens outside React.
 - **Stage**: [three.js](https://threejs.org) `WebGPURenderer` with TSL shaders lights the painted stage (house light, a beam and a pool of light for each performer, contact shadows) and adds bloom. Browsers without WebGPU, or whose GPU device is lost, get the same scene on WebGL 2.
+- **Stage styles**: the lit stage above is the default, Spotlight. The style menu swaps it for one drawn in the page, on the same music and cast: Paper theatre (cut-out performers in a toy theatre), Premiere (opening titles, an entrance for each performer, end credits), Blocking (drag a performer forward to bring her up, aside to pan her, into the wings to rest her), Music box (the song on a punched paper roll, played on a music box), Collage, Lanes, and Poster. Each style downloads only when chosen, and the choice is kept; `?style=paper` asks for one.
 - **Page**: the stage sits in an arch on a paper page, beside a printed-programme cast list whose names light up as each performer plays. A velvet curtain carries the show's moments: tuning up, the start, a file dragged over the page, the change of set, and the curtain call.
 - **Languages**: English and Chinese, following the browser's language until the reader picks one.
 
@@ -51,6 +52,7 @@ apps/web/
     ├── audio/          # SpessaSynth player
     ├── song/           # MIDI parsing, instrument families, the programme's pieces
     ├── stage/          # three.js stage: lighting, performers, layout, notes
+    ├── stagings/       # The other stage styles, drawn in the page
     ├── i18n.ts         # English and Chinese copy
     └── app.tsx         # Page: the arch, curtain, programme, and transport
 ```

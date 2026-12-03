@@ -1,6 +1,7 @@
 import type { InstrumentCategory } from './song/instruments'
 import type { PieceId } from './song/library'
 import type { SongProblem } from './song/load'
+import type { StyleId } from './stagings'
 
 export type Lang = 'en' | 'zh'
 
@@ -77,6 +78,17 @@ const en = {
 		unavailable: 'That piece didn’t download. Check your connection and try again.',
 		unreadable: 'That file couldn’t be read as MIDI.',
 	} satisfies Record<SongProblem, string>,
+	style: 'Stage style',
+	styles: {
+		blocking: { hint: 'Drag a performer forward to bring her up', name: 'Blocking' },
+		lanes: { hint: 'Each part’s notes on a line of its own', name: 'Lanes' },
+		musicbox: { hint: 'The song on a punched paper roll', name: 'Music box' },
+		paper: { hint: 'Paper cut-outs on a toy theatre', name: 'Paper theatre' },
+		poster: { hint: 'The song as a printed poster', name: 'Poster' },
+		premiere: { hint: 'Entrances, close-ups, and credits', name: 'Premiere' },
+		spotlight: { hint: 'Lamps follow whoever is playing', name: 'Spotlight' },
+		tiles: { hint: 'Whoever plays takes up the room', name: 'Collage' },
+	} satisfies Record<StyleId, { hint: string, name: string }>,
 	tagline: 'a pocket MIDI theatre',
 	transport: {
 		loading: (percent: number) => `Loading instruments, ${percent}%`,
@@ -158,6 +170,17 @@ const zh: Messages = {
 		tooLarge: '文件超过 8 MB，对 MIDI 来说太大了。',
 		unavailable: '这首曲子没下载下来，检查一下网络再试。',
 		unreadable: '这个文件没法当作 MIDI 读取。',
+	},
+	style: '舞台样式',
+	styles: {
+		blocking: { hint: '把乐手拖到台前，她就更响', name: '走位' },
+		lanes: { hint: '每个声部的音符各走一条线', name: '谱线' },
+		musicbox: { hint: '曲子打在一卷纸带上', name: '八音盒' },
+		paper: { hint: '纸剪的小人站在玩具剧场里', name: '纸上剧场' },
+		poster: { hint: '把曲子印成一张海报', name: '海报' },
+		premiere: { hint: '登场、特写和片尾字幕', name: '首映' },
+		spotlight: { hint: '灯光跟着正在演奏的人', name: '聚光灯' },
+		tiles: { hint: '谁在演奏，谁就占满舞台', name: '拼贴' },
 	},
 	tagline: 'MIDI 小剧场',
 	transport: {
