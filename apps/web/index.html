@@ -4,17 +4,63 @@
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 		<meta name="theme-color" content="#f7eee8" />
+		<!-- The title, description and canonical link follow the page's language: applyLang in src/i18n.ts. -->
+		<title>Midicon: play MIDI files online in a pocket theatre</title>
 		<meta
 			name="description"
-			content="Drop a MIDI file and a little ensemble plays it on stage, right in your browser. 拖入一个 MIDI，一支小乐团就在舞台上为你演奏。"
+			content="Play any MIDI file online for free: a chibi ensemble performs it on a spotlit stage, with real SoundFont sound. 免费在线播放 MIDI 文件，一支小乐团在聚光灯下为你演奏。"
 		/>
+		<!-- One page in two languages: ?lang=zh is the Chinese one. -->
+		<link rel="alternate" hreflang="en" href="https://midi.xat.sh/" />
+		<link rel="alternate" hreflang="zh-Hans" href="https://midi.xat.sh/?lang=zh" />
+		<link rel="alternate" hreflang="x-default" href="https://midi.xat.sh/" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Midicon" />
+		<meta property="og:url" content="https://midi.xat.sh/" />
 		<meta property="og:title" content="Midicon — a pocket MIDI theatre" />
 		<meta
 			property="og:description"
-			content="Drop a MIDI file and a little ensemble plays it on stage, right in your browser."
+			content="Drop a MIDI file and a little ensemble plays it on stage, right in your browser. 拖入一个 MIDI，一支小乐团就在舞台上为你演奏。"
 		/>
-		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-		<title>Midicon — a pocket MIDI theatre</title>
+		<meta property="og:image" content="https://midi.xat.sh/og.jpg" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="Midicon: six chibi musicians playing on a lit theatre stage" />
+		<meta property="og:locale" content="en_US" />
+		<meta property="og:locale:alternate" content="zh_CN" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:site" content="@withxat" />
+		<meta name="twitter:creator" content="@withxat" />
+
+		<script type="application/ld+json">
+			{
+				"@context": "https://schema.org",
+				"@type": "WebApplication",
+				"name": "Midicon",
+				"alternateName": ["MIDI-Con", "MIDI 小剧场"],
+				"url": "https://midi.xat.sh/",
+				"description": "Play any MIDI file online for free. Drop a .mid, .midi, .kar or .rmi file and a chibi ensemble performs it on a spotlit stage, with real SoundFont sound. The file is read in the browser and never uploaded.",
+				"applicationCategory": "MultimediaApplication",
+				"operatingSystem": "Any",
+				"browserRequirements": "Requires JavaScript, Web Audio, and WebGPU or WebGL 2.",
+				"inLanguage": ["en", "zh-CN"],
+				"isAccessibleForFree": true,
+				"offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+				"image": "https://midi.xat.sh/og.jpg",
+				"screenshot": "https://midi.xat.sh/og.jpg",
+				"featureList": [
+					"Plays MIDI files in the browser through a SoundFont",
+					"A performer for each General MIDI instrument family, lit as they play",
+					"Eight stage styles: Spotlight, Paper theatre, Premiere, Blocking, Music box, Collage, Lanes and Poster",
+					"A programme of public-domain classical pieces"
+				],
+				"author": { "@type": "Person", "name": "Xat", "url": "https://xat.sh" },
+				"license": "https://opensource.org/licenses/MIT",
+				"sameAs": ["https://github.com/withxat/MIDI-Con"]
+			}
+		</script>
 		<script>
 			// Every visit gets one of the stage sets, and never the one from last time. It is picked here, before
 			// the first paint, so the page opens in that set's colours (`[data-set]` in src/styles.css) and its
@@ -41,6 +87,21 @@
 		</script>
 	</head>
 	<body>
+		<noscript>
+			<p
+				style="
+					max-width: 32rem;
+					margin: 4rem auto;
+					padding: 0 1.5rem;
+					font:
+						16px/1.6 system-ui,
+						sans-serif;
+				"
+			>
+				Midicon plays MIDI files on a little stage, and needs JavaScript to do it. Midicon 需要 JavaScript 才能演奏。
+				<a href="https://github.com/withxat/MIDI-Con">Source on GitHub</a>
+			</p>
+		</noscript>
 		<div id="root"></div>
 		<script type="module" src="/src/main.tsx"></script>
 	</body>

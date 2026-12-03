@@ -33,6 +33,7 @@ const en = {
 	},
 	dropAnywhere: 'Drop a MIDI anywhere on the page',
 	formats: '.mid · .midi · .kar · .rmi',
+	github: 'Source code on GitHub',
 	instruments: {
 		bass: 'Bass',
 		brass: 'Brass',
@@ -52,7 +53,8 @@ const en = {
 	language: 'Language',
 	open: 'Choose a piece',
 	openShort: 'Pieces',
-	pageTitle: 'Midicon — a pocket MIDI theatre',
+	pageDescription: 'Play any MIDI file online for free. Drop a .mid and a chibi ensemble performs it on a spotlit stage, with real SoundFont sound. Nothing is uploaded.',
+	pageTitle: 'Midicon: play MIDI files online in a pocket theatre',
 	performers: (count: number) => (count === 1 ? '1 performer' : `${count} performers`),
 	pieces: {
 		anitrasDance: { byline: 'Edvard Grieg', title: 'Anitra’s Dance' },
@@ -126,6 +128,7 @@ const zh: Messages = {
 	},
 	dropAnywhere: '把 MIDI 拖到页面任意位置',
 	formats: '.mid · .midi · .kar · .rmi',
+	github: 'GitHub 上的源代码',
 	instruments: {
 		bass: '贝斯',
 		brass: '铜管',
@@ -145,7 +148,8 @@ const zh: Messages = {
 	language: '语言',
 	open: '选一首曲子',
 	openShort: '选曲',
-	pageTitle: 'Midicon · MIDI 小剧场',
+	pageDescription: '免费在线播放 MIDI 文件：拖入一个 .mid，一支小乐团就在聚光灯下为你演奏，用真实的 SoundFont 发声。文件只在你的浏览器里读取，不会上传。',
+	pageTitle: 'Midicon · MIDI 小剧场：在线播放 MIDI 文件',
 	performers: count => `${count} 位乐手`,
 	pieces: {
 		anitrasDance: { byline: '格里格', title: '安妮特拉之舞' },
@@ -196,8 +200,12 @@ export const messages: Record<Lang, Messages> = { en, zh }
 
 const storageKey = 'midicon:lang'
 
-/** The reader's earlier choice, else their browser's first language. */
+/** `?lang=zh` or `?lang=en` from a link or a search result, else the reader's earlier choice, else their browser's first language. */
 export function initialLang(): Lang {
+	const asked = new URLSearchParams(location.search).get('lang')
+	if (asked === 'en' || asked === 'zh') {
+		return asked
+	}
 	const saved = localStorage.getItem(storageKey)
 	if (saved === 'en' || saved === 'zh') {
 		return saved
@@ -205,8 +213,28 @@ export function initialLang(): Lang {
 	return (navigator.languages[0] ?? navigator.language).toLowerCase().startsWith('zh') ? 'zh' : 'en'
 }
 
+/** The address search engines list for each language; `?lang=zh` is the Chinese page (see the hreflang links in index.html). */
+export function canonicalUrl(lang: Lang) {
+	return lang === 'zh' ? 'https://midi.xat.sh/?lang=zh' : 'https://midi.xat.sh/'
+}
+
 export function applyLang(lang: Lang) {
 	localStorage.setItem(storageKey, lang)
 	document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
 	document.title = messages[lang].pageTitle
+	document.querySelector('meta[name="description"]')?.setAttribute('content', messages[lang].pageDescription)
+	// Set here rather than in index.html: the one HTML file serves both languages, and each needs its own.
+	let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+	if (!canonical) {
+		canonical = document.createElement('link')
+		canonical.rel = 'canonical'
+		document.head.append(canonical)
+	}
+	canonical.href = canonicalUrl(lang)
+	// A `?lang=` link chose the first one; keep the address saying what the page is in.
+	const url = new URL(location.href)
+	if (url.searchParams.has('lang') && url.searchParams.get('lang') !== lang) {
+		url.searchParams.set('lang', lang)
+		history.replaceState(null, '', url)
+	}
 }

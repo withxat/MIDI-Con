@@ -1,8 +1,12 @@
 # MIDI-Con
 
-🎹 A pocket MIDI theatre for the browser. Drop a MIDI file and a little ensemble walks on stage and plays it, lit by spotlights that follow whoever is playing.
+🎹 A pocket MIDI theatre for the browser: a free online MIDI player where a little chibi ensemble walks on stage and plays your MIDI file, lit by spotlights that follow whoever is playing.
 
-The app calls itself **Midicon**.
+**▶ Play it at [midi.xat.sh](https://midi.xat.sh)**, no install or sign-up. The app calls itself **Midicon**.
+
+浏览器里的 MIDI 小剧场：拖入一个 MIDI 文件，一支 Q 版小乐团就在聚光灯下为你演奏。免费在线使用，文件不会上传，界面支持中文。
+
+[![Midicon playing Pachelbel's Canon in D: six chibi musicians on a lit theatre stage beside a printed programme](.github/assets/screenshot.jpg)](https://midi.xat.sh)
 
 ## How it works
 
@@ -11,8 +15,11 @@ The app calls itself **Midicon**.
 - **Sync**: one parser feeds both the sound and the stage, and every frame reads the sequencer's clock, so a performer moves exactly when their note sounds. Per-frame work happens outside React.
 - **Stage**: [three.js](https://threejs.org) `WebGPURenderer` with TSL shaders lights the painted stage (house light, a beam and a pool of light for each performer, contact shadows) and adds bloom. Browsers without WebGPU, or whose GPU device is lost, get the same scene on WebGL 2.
 - **Stage styles**: the lit stage above is the default, Spotlight. The style menu swaps it for one drawn in the page, on the same music and cast: Paper theatre (cut-out performers in a toy theatre), Premiere (opening titles, an entrance for each performer, end credits), Blocking (drag a performer forward to bring her up, aside to pan her, into the wings to rest her), Music box (the song on a punched paper roll, played on a music box), Collage, Lanes, and Poster. Each style downloads only when chosen, and the choice is kept; `?style=paper` asks for one.
+
+  ![The eight stage styles: Spotlight, Paper theatre, Premiere, Blocking, Music box, Collage, Lanes, and Poster](.github/assets/styles.jpg)
+
 - **Page**: the stage sits in an arch on a paper page, beside a printed-programme cast list whose names light up as each performer plays. A velvet curtain carries the show's moments: tuning up, the start, a file dragged over the page, the change of set, and the curtain call.
-- **Languages**: English and Chinese, following the browser's language until the reader picks one.
+- **Languages**: English and Chinese, following the browser's language until the reader picks one; `?lang=zh` or `?lang=en` asks for one.
 
 The programme lists eight public-domain pieces: a built-in arrangement of Pachelbel's Canon in D, which opens the show, and seven typesettings from the [Mutopia Project](https://www.mutopiaproject.org) (see Credits). Its last entry opens your own file: `.mid`, `.midi`, `.kar`, or `.rmi`, up to 8 MB, read in the browser and never uploaded. Keys: Space plays and pauses, ← and → skip 5 seconds, O opens the programme.
 
@@ -39,7 +46,7 @@ The SoundFont ships with the app as a gzipped SF3 (about 1.4 MB, from the 9.3 MB
 | `pnpm --filter web ui-font`   | Rebuild the Chinese UI font after changing Chinese copy             |
 | `pnpm --filter web songs`     | Download the programme's pieces from Mutopia again (needs unzip)    |
 
-`apps/web/dist` is a static site. On Cloudflare Pages, `public/_headers` makes the hashed files under `/assets` cache for a year.
+`apps/web/dist` is a static site, deployed to [midi.xat.sh](https://midi.xat.sh) by Cloudflare Pages. There, `public/_headers` makes the hashed files under `/assets` cache for a year and keeps the `pages.dev` addresses out of search results. The page is in English at `/` and in Chinese at `/?lang=zh`: `index.html` links the two with hreflang, `src/i18n.ts` sets each one's title, description, and canonical link, and `public/sitemap.xml` lists both. `public/og.jpg` is the picture link previews show.
 
 ## Project Structure
 
