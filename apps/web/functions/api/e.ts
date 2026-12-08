@@ -12,6 +12,14 @@
 export const columns = {
 	/** A song played to its last note: a piece of the programme, or `file`. */
 	end: { blobs: ['piece'], doubles: [] },
+	/** A video finished: its video codec, how long it took (`render`, in seconds), and its size in MB. */
+	export_done: { blobs: ['format', 'piece', 'codec'], doubles: ['seconds', 'render', 'mb'] },
+	/** A video stopped `render` seconds in: `problem` is `cancel`, or the `ExportProblem` the reader was shown. */
+	export_fail: { blobs: ['format', 'piece', 'problem'], doubles: ['seconds', 'render'] },
+	/** The export dialog opened, for a piece of the programme or `file`, `seconds` long to the nearest 10. */
+	export_open: { blobs: ['piece'], doubles: ['seconds'] },
+	/** A video started: `format` is `landscape` (16:9) or `portrait` (9:16). */
+	export_start: { blobs: ['format', 'piece'], doubles: ['seconds'] },
 	/** The instruments failed to load (`player`), or the GPU stopped drawing the stage (`gpu`). */
 	fail: { blobs: ['kind'], doubles: [] },
 	/** The reader's own file: `result` is `ok` or the `SongProblem` that kept it off stage. */

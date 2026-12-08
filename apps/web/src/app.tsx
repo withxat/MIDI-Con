@@ -1,5 +1,6 @@
 import type { ChangeEvent, CSSProperties, DragEvent, ReactNode } from 'react'
 
+import type { ExportProblem, Format } from './export/formats'
 import type { Lang, Messages } from './i18n'
 import type { PieceId } from './song/library'
 import type { SongProblem } from './song/load'
@@ -8,11 +9,13 @@ import type { StageMood, StageView } from './stage/view'
 import type { StyleId } from './stagings'
 
 import ChevronDown from 'kubai-icons-react/icons/chevron-down'
+import Clapperboard from 'kubai-icons-react/icons/clapperboard'
 import FolderOpen from 'kubai-icons-react/icons/folder-open'
 import Music from 'kubai-icons-react/icons/music'
 import Play from 'kubai-icons-react/icons/play'
 import RotateCcw from 'kubai-icons-react/icons/rotate-ccw'
 import Theater from 'kubai-icons-react/icons/theater'
+import LineDownload from 'kubai-icons-react/line/icons/download'
 import LinePause from 'kubai-icons-react/line/icons/pause'
 import LinePlay from 'kubai-icons-react/line/icons/play'
 import LineRotateCcw from 'kubai-icons-react/line/icons/rotate-ccw'
@@ -21,6 +24,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { track, trackFile, trackPlay, trackPlaying } from './analytics'
 import { Player } from './audio/player'
+import { estimateMegabytes, ExportError, formats, leadIn, tail } from './export/formats'
 import { applyLang, initialLang, messages } from './i18n'
 import { instrumentById } from './song/instruments'
 import { loadPiece, openingSong, pieceIds, pieceOf } from './song/library'
@@ -86,10 +90,11 @@ export function App() {
 	const [switching, setSwitching] = useState(false)
 	const [curtainCall, setCurtainCall] = useState(false)
 	const [playbillOpen, setPlaybillOpen] = useState(false)
+	const [exportOpen, setExportOpen] = useState(false)
 
 	const t = messages[lang]
 	const isIdle = useIdle(chromeIdleDelay)
-	const chromeHidden = isIdle && status === 'playing' && !isDragging && !playbillOpen
+	const chromeHidden = isIdle && status === 'playing' && !isDragging && !playbillOpen && !exportOpen
 
 	const curtain: CurtainCue | null = failed
 		? 'failed'
@@ -346,6 +351,18 @@ export function App() {
 	const openPlaybill = useCallback(() => setPlaybillOpen(true), [])
 	const closePlaybill = useCallback(() => setPlaybillOpen(false), [])
 
+	const openExport = useCallback(() => {
+		track('export_open', { piece: pieceOf(songRef.current) ?? 'file', seconds: Math.round(songRef.current.duration / 10) * 10 })
+		setExportOpen(true)
+	}, [])
+	const closeExport = useCallback(() => setExportOpen(false), [])
+	/** The music stops while a video is filmed, so the two don't fight over the machine. */
+	const pauseForExport = useCallback(() => {
+		if (status === 'playing') {
+			pause()
+		}
+	}, [pause, status])
+
 	const pickFile = useCallback(() => {
 		setPlaybillOpen(false)
 		fileInputRef.current?.click()
@@ -373,8 +390,8 @@ export function App() {
 
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
-			// The playbill has the keyboard to itself while it is open, and a stage style's control keeps the keys it handled.
-			if (playbillOpen || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
+			// A dialog has the keyboard to itself while it is open, and a stage style's control keeps the keys it handled.
+			if (playbillOpen || exportOpen || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
 				return
 			}
 			const target = event.target as HTMLElement
@@ -396,11 +413,11 @@ export function App() {
 		}
 		window.addEventListener('keydown', onKeyDown)
 		return () => window.removeEventListener('keydown', onKeyDown)
-	}, [openPlaybill, playbillOpen, seek, togglePlay])
+	}, [exportOpen, openPlaybill, playbillOpen, seek, togglePlay])
 
 	const dragHandlers = {
 		onDragEnter: (event: DragEvent) => {
-			if (!event.dataTransfer.types.includes('Files')) {
+			if (exportOpen || !event.dataTransfer.types.includes('Files')) {
 				return
 			}
 			event.preventDefault()
@@ -423,6 +440,10 @@ export function App() {
 			event.preventDefault()
 			dragDepthRef.current = 0
 			setIsDragging(false)
+			// A video being filmed keeps its song; the drop is still taken, so the browser doesn't open the file instead.
+			if (exportOpen) {
+				return
+			}
 			const files = [...event.dataTransfer.files]
 			const file = files.find(isMidiFile) ?? files[0]
 			if (file) {
@@ -481,6 +502,22 @@ export function App() {
 						`}
 						inert={chromeHidden}
 					>
+						{/* Not on a phone yet: filming a video needs a desktop browser's encoders and memory. */}
+						<button
+							className="
+								flex h-9 items-center gap-1.5 rounded-full border border-ink/12 bg-paper/70 pr-3.5 pl-3
+								text-[13px] font-medium transition-colors duration-200
+								hover:border-ink/25
+								pointer-coarse:h-11
+								compact:hidden
+							"
+							onClick={openExport}
+							type="button"
+							data-kubai-trigger
+						>
+							<Clapperboard size={16} trigger="parent" />
+							{t.export.open}
+						</button>
 						{/* On a phone the header has no room; the programme carries it instead. */}
 						<StyleSwitch className="compact:hidden" onChange={chooseStyle} style={style} t={t} />
 						<LanguageSwitch lang={lang} onChange={setLang} t={t} />
@@ -599,6 +636,17 @@ export function App() {
 			</div>
 
 			<Playbill current={piece} onClose={closePlaybill} onOwn={pickFile} onPick={pickPiece} open={playbillOpen} t={t} />
+			<ExportDialog
+				byline={byline}
+				lang={lang}
+				onClose={closeExport}
+				onStart={pauseForExport}
+				open={exportOpen}
+				song={song}
+				style={style}
+				t={t}
+				title={title}
+			/>
 
 			<input
 				accept={[...midiExtensions, 'audio/midi', 'audio/x-midi'].join(',')}
@@ -1052,6 +1100,329 @@ function Playbill({
 						</span>
 					</button>
 				</footer>
+			</div>
+		</dialog>
+	)
+}
+
+type Filming
+	= | { fraction: number, phase: 'filming', remaining: null | number }
+		| { megabytes: number, phase: 'done', time: number, url: string, videoCodec: string }
+		| { phase: 'choosing' }
+		| { phase: 'failed', problem: ExportProblem }
+
+/** Below this share of the video, too little is done to say how long the rest will take. */
+const estimateFrom = 0.05
+
+/**
+ * Films the song on the Spotlight stage as an MP4, in the page, and hands
+ * it over to download. The filming code downloads only when it starts.
+ */
+function ExportDialog({
+	byline,
+	lang,
+	onClose,
+	onStart,
+	open,
+	song,
+	style,
+	t,
+	title,
+}: {
+	byline: string
+	lang: Lang
+	onClose: () => void
+	onStart: () => void
+	open: boolean
+	song: Song
+	style: StyleId
+	t: Messages
+	title: string
+}) {
+	const dialogRef = useRef<HTMLDialogElement>(null)
+	const previewRef = useRef<HTMLDivElement>(null)
+	const controllerRef = useRef<AbortController | null>(null)
+	const [format, setFormat] = useState<Format>('landscape')
+	const [filming, setFilming] = useState<Filming>({ phase: 'choosing' })
+	const busy = filming.phase === 'filming'
+
+	useEffect(() => {
+		const dialog = dialogRef.current!
+		if (open && !dialog.open) {
+			dialog.showModal()
+			dialog.focus()
+		}
+		else if (!open && dialog.open) {
+			dialog.close()
+		}
+	}, [open])
+
+	// A finished video's link lives until the dialog moves on. Its file stays on disk until the next one replaces it,
+	// since deleting it could cut short a download still copying it.
+	useEffect(() => {
+		if (filming.phase !== 'done') {
+			return
+		}
+		const { url } = filming
+		return () => URL.revokeObjectURL(url)
+	}, [filming])
+
+	const close = () => {
+		controllerRef.current?.abort()
+		setFilming({ phase: 'choosing' })
+		onClose()
+	}
+
+	const start = async () => {
+		const controller = new AbortController()
+		controllerRef.current = controller
+		const piece = pieceOf(song) ?? 'file'
+		const seconds = Math.round(song.duration / 10) * 10
+		const started = performance.now()
+		const elapsed = () => Math.round((performance.now() - started) / 100) / 10
+		track('export_start', { format, piece, seconds })
+		onStart()
+		setFilming({ fraction: 0, phase: 'filming', remaining: null })
+		try {
+			const { recordVideo } = await import('./export/record')
+			const video = await recordVideo(song, {
+				caption: { byline, lang, title },
+				format,
+				onProgress: (fraction) => {
+					const remaining = fraction < estimateFrom ? null : elapsed() * (1 - fraction) / fraction
+					setFilming({ fraction, phase: 'filming', remaining })
+				},
+				preview: previewRef.current!,
+				signal: controller.signal,
+			})
+			const megabytes = Math.round(video.file.size / 100_000) / 10
+			track('export_done', { codec: video.videoCodec, format, mb: megabytes, piece, render: elapsed(), seconds })
+			setFilming({ megabytes, phase: 'done', time: elapsed(), url: URL.createObjectURL(video.file), videoCodec: video.videoCodec })
+		}
+		catch (error) {
+			const problem = controller.signal.aborted ? 'cancel' : error instanceof ExportError ? error.problem : 'failed'
+			track('export_fail', { format, piece, problem, render: elapsed(), seconds })
+			if (problem === 'cancel') {
+				setFilming({ phase: 'choosing' })
+			}
+			else {
+				setFilming({ phase: 'failed', problem })
+			}
+		}
+		finally {
+			controllerRef.current = null
+		}
+	}
+
+	const { height, width } = formats[format]
+	const frame = format === 'landscape' ? 'aspect-video w-full' : 'mx-auto aspect-[9/16] h-[min(22rem,42dvh)]'
+
+	return (
+		<dialog
+			onCancel={(event) => {
+				// Escape stops a video only through Cancel; a browser may still close the dialog, which stops it too.
+				if (busy) {
+					event.preventDefault()
+				}
+			}}
+			aria-labelledby="export-heading"
+			className="playbill [--card-height:46rem] [--card-width:34rem]"
+			onClick={event => event.target === event.currentTarget && !busy && close()}
+			onClose={close}
+			ref={dialogRef}
+			tabIndex={-1}
+		>
+			<div className="flex min-h-0 flex-1 flex-col">
+				<header className="flex items-center justify-between gap-4 pt-5 pr-4 pb-3 pl-6">
+					<h2 className="flex items-center gap-2.5 font-display text-[1.35rem] leading-none italic" id="export-heading">
+						<Sparkle className="size-2.5 text-gold" />
+						{t.export.heading}
+					</h2>
+					<button
+						className={`
+							grid size-10 place-items-center rounded-full text-ink/55 transition
+							hover:bg-ink/8 hover:text-ink
+							${busy ? 'invisible' : ''}
+						`}
+						aria-label={t.export.close}
+						onClick={close}
+						type="button"
+					>
+						<LineX size={18} />
+					</button>
+				</header>
+
+				<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6">
+					<p className="truncate font-display text-[1.15rem] leading-tight">{title}</p>
+					<p className="mt-1 text-[13px] text-ink/55 tabular-nums">
+						{t.export.size(formatTime(leadIn + song.duration + tail), estimateMegabytes(song.duration))}
+					</p>
+
+					{filming.phase === 'choosing'
+						? (
+								<>
+									<fieldset className="mt-5 grid grid-cols-2 gap-3">
+										<legend className="mb-2.5 text-[11px] font-medium tracking-[0.18em] text-ink/50 uppercase">{t.export.format}</legend>
+										{(['landscape', 'portrait'] as const).map(id => (
+											<label
+												className="
+													flex cursor-pointer items-center gap-3.5 rounded-2xl border border-ink/12 px-4 py-3.5 transition-colors
+													duration-200
+													hover:border-ink/25
+													has-checked:border-rose has-checked:bg-rose/6
+													has-focus-visible:outline-[1.5px] has-focus-visible:outline-offset-3 has-focus-visible:outline-rose
+												"
+												key={id}
+											>
+												<input
+													checked={format === id}
+													className="sr-only"
+													name="format"
+													onChange={() => setFormat(id)}
+													type="radio"
+													value={id}
+												/>
+												<span
+													className={`
+														shrink-0 rounded-[3px] border-[1.5px] border-current text-ink/55
+														${id === 'landscape' ? 'h-5 w-9' : 'h-9 w-5'}
+													`}
+													aria-hidden="true"
+												/>
+												<span className="flex min-w-0 flex-col">
+													<span className="text-[15px] font-semibold">
+														{t.export.formats[id].name}
+														<span className="ml-1.5 text-xs font-medium text-ink/50 tabular-nums">{`${formats[id].width} × ${formats[id].height}`}</span>
+													</span>
+													<span className="truncate text-xs text-ink/55">{t.export.formats[id].for}</span>
+												</span>
+											</label>
+										))}
+									</fieldset>
+									<button
+										className="
+											mt-5 flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-rose text-[15px]
+											font-semibold text-paper transition duration-300 ease-spring
+											hover:scale-[1.02]
+											active:scale-[0.98]
+										"
+										onClick={() => void start()}
+										type="button"
+										data-kubai-trigger
+									>
+										<Clapperboard size={18} trigger="parent" />
+										{t.export.start}
+									</button>
+									<p className="mt-3 text-center text-xs text-ink/50">
+										{style === 'spotlight' ? t.export.local : `${t.export.spotlight} ${t.export.local}`}
+									</p>
+								</>
+							)
+						: null}
+
+					{/* Always here, so the filming can draw into it the moment it starts. */}
+					<div
+						className={`
+							mt-5 overflow-hidden rounded-xl bg-paper-deep
+							${frame}
+						`}
+						aria-label={`${width} × ${height}`}
+						hidden={!busy}
+						ref={previewRef}
+						role="img"
+					/>
+
+					{filming.phase === 'filming'
+						? (
+								<>
+									<div className="mt-4 h-[3px] overflow-hidden rounded-full bg-ink/14">
+										<div
+											className="h-full origin-left rounded-full bg-rose transition-transform duration-300"
+											style={{ transform: `scaleX(${filming.fraction})` }}
+										/>
+									</div>
+									<p aria-live="polite" className="mt-2 flex justify-between text-[13px] text-ink/60 tabular-nums">
+										<span>{filming.fraction === 0 ? t.export.preparing : `${Math.round(filming.fraction * 100)}%`}</span>
+										<span>{filming.remaining === null ? '' : t.export.remaining(formatTime(Math.ceil(filming.remaining)))}</span>
+									</p>
+									<p className="mt-4 text-xs text-ink/50">{t.export.keepOpen}</p>
+									<button
+										className="
+											mt-4 flex h-11 w-full items-center justify-center rounded-full border border-ink/20 text-[15px]
+											font-medium transition-colors duration-200
+											hover:border-ink/40
+										"
+										onClick={() => controllerRef.current?.abort()}
+										type="button"
+									>
+										{t.export.cancel}
+									</button>
+								</>
+							)
+						: null}
+
+					{filming.phase === 'done'
+						? (
+								<>
+									<video
+										className={`
+											mt-5 rounded-xl bg-paper-deep
+											${frame}
+										`}
+										src={filming.url}
+										controls
+									/>
+									<p className="mt-2 text-[13px] text-ink/55 tabular-nums">{t.export.done(filming.megabytes, formatTime(Math.ceil(filming.time)))}</p>
+									{filming.videoCodec === 'avc' ? null : <p className="mt-2 text-xs text-rose">{t.export.vp9}</p>}
+									<a
+										className="
+											mt-5 flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-rose text-[15px]
+											font-semibold text-paper transition duration-300 ease-spring
+											hover:scale-[1.02]
+											active:scale-[0.98]
+										"
+										download={`${title.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Midicon'} (${format === 'landscape' ? '16x9' : '9x16'}).mp4`}
+										href={filming.url}
+										data-kubai-trigger
+									>
+										{/* The layered icon is a disc, which hides its arrow on the rose button; the line icon is the bare glyph. */}
+										<LineDownload size={18} strokeWidth={2.25} trigger="parent" />
+										{t.export.download}
+									</a>
+									<button
+										className="
+											mt-3 flex h-11 w-full items-center justify-center rounded-full border border-ink/20 text-[15px]
+											font-medium transition-colors duration-200
+											hover:border-ink/40
+										"
+										onClick={() => setFilming({ phase: 'choosing' })}
+										type="button"
+									>
+										{t.export.again}
+									</button>
+								</>
+							)
+						: null}
+
+					{filming.phase === 'failed'
+						? (
+								<>
+									<p className="mt-5 rounded-2xl bg-ink/6 px-4 py-3.5 text-sm" role="alert">{t.export.problems[filming.problem]}</p>
+									<button
+										className="
+											mt-4 flex h-11 w-full items-center justify-center rounded-full border border-ink/20 text-[15px]
+											font-medium transition-colors duration-200
+											hover:border-ink/40
+										"
+										onClick={() => setFilming({ phase: 'choosing' })}
+										type="button"
+									>
+										{t.export.retry}
+									</button>
+								</>
+							)
+						: null}
+				</div>
 			</div>
 		</dialog>
 	)

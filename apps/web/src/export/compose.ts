@@ -1,5 +1,6 @@
 import type { Performer, Song } from '../song/song'
 import type { Caption } from '../stage/view'
+import type { Box, Format } from './formats'
 
 import frauncesItalicUrl from '@fontsource-variable/fraunces/files/fraunces-latin-full-italic.woff2?url'
 import frauncesUrl from '@fontsource-variable/fraunces/files/fraunces-latin-full-normal.woff2?url'
@@ -7,24 +8,7 @@ import frauncesUrl from '@fontsource-variable/fraunces/files/fraunces-latin-full
 import { messages } from '../i18n'
 import { instrumentById } from '../song/instruments'
 import { formatTime } from '../song/song'
-
-export type Format = 'landscape' | 'portrait'
-
-interface Box {
-	height: number
-	width: number
-	x: number
-	y: number
-}
-
-/**
- * Each format's size and where its arch sits, in video pixels. Both arches
- * keep the painting's shape (1402 × 1122), so the stage is barely cropped.
- */
-export const formats: Record<Format, { arch: Box, height: number, width: number }> = {
-	landscape: { arch: { height: 944, width: 1180, x: 96, y: 68 }, height: 1080, width: 1920 },
-	portrait: { arch: { height: 768, width: 960, x: 60, y: 520 }, height: 1920, width: 1080 },
-}
+import { formats } from './formats'
 
 export interface Moment {
 	/** How brightly each performer is lit, in `song.performers` order. */

@@ -382,12 +382,13 @@
 
 /*
  * The playbill: a card of the page's own paper, laid over the theatre. On a
- * phone held upright it comes up from the bottom edge instead.
+ * phone held upright it comes up from the bottom edge instead. The export
+ * dialog is the same card, wider and taller (`--card-width`, `--card-height`).
  */
 @utility playbill {
-	width: min(27rem, 100vw - 2rem);
+	width: min(var(--card-width, 27rem), 100vw - 2rem);
 	max-width: none;
-	max-height: min(41rem, 100dvh - 3rem);
+	max-height: min(var(--card-height, 41rem), 100dvh - 3rem);
 	margin: auto;
 	overflow: hidden;
 	border-radius: 24px;

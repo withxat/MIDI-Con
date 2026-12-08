@@ -1,3 +1,4 @@
+import type { ExportProblem, Format } from './export/formats'
 import type { InstrumentCategory } from './song/instruments'
 import type { PieceId } from './song/library'
 import type { SongProblem } from './song/load'
@@ -32,6 +33,35 @@ const en = {
 		tuning: 'Tuning up',
 	},
 	dropAnywhere: 'Drop a MIDI anywhere on the page',
+	export: {
+		again: 'Make another',
+		cancel: 'Cancel',
+		close: 'Close',
+		done: (megabytes: number, time: string) => `${megabytes} MB, made in ${time}`,
+		download: 'Download',
+		format: 'Shape',
+		formats: {
+			landscape: { for: 'Bilibili, YouTube', name: 'Landscape' },
+			portrait: { for: 'Douyin, TikTok, Shorts', name: 'Portrait' },
+		} satisfies Record<Format, { for: string, name: string }>,
+		heading: 'Make a video',
+		keepOpen: 'Keep this tab open until it’s done.',
+		local: 'Made in your browser; nothing is uploaded.',
+		open: 'Make a video',
+		preparing: 'Tuning up…',
+		problems: {
+			failed: 'Something went wrong while filming.',
+			space: 'There isn’t enough free disk space for this video.',
+			tooLong: 'This browser can only film pieces up to 5 minutes long.',
+			unsupported: 'This browser can’t make MP4 video. Try a recent Chrome, Edge, or Safari.',
+		} satisfies Record<ExportProblem, string>,
+		remaining: (time: string) => `About ${time} left`,
+		retry: 'Try again',
+		size: (time: string, megabytes: number) => `${time} of video, about ${megabytes} MB`,
+		spotlight: 'Videos are filmed on the Spotlight stage.',
+		start: 'Start filming',
+		vp9: 'This browser could only make VP9 video, which some sites won’t take.',
+	},
 	formats: '.mid · .midi · .kar · .rmi',
 	github: 'Source code on GitHub',
 	instruments: {
@@ -127,6 +157,35 @@ const zh: Messages = {
 		tuning: '乐手们正在调音',
 	},
 	dropAnywhere: '把 MIDI 拖到页面任意位置',
+	export: {
+		again: '再导出一个',
+		cancel: '取消',
+		close: '关闭',
+		done: (megabytes, time) => `${megabytes} MB，用时 ${time}`,
+		download: '下载视频',
+		format: '画面比例',
+		formats: {
+			landscape: { for: 'B 站、YouTube', name: '横屏' },
+			portrait: { for: '抖音、快手、视频号', name: '竖屏' },
+		},
+		heading: '导出视频',
+		keepOpen: '导出完成前，请别关掉这个页面。',
+		local: '全程在你的浏览器里完成，不会上传。',
+		open: '导出视频',
+		preparing: '乐手们正在调音…',
+		problems: {
+			failed: '录制时出了点问题。',
+			space: '磁盘空间不够放下这个视频。',
+			tooLong: '这个浏览器只能导出 5 分钟以内的曲子。',
+			unsupported: '这个浏览器做不了 MP4 视频，换个新版的 Chrome、Edge 或 Safari 试试。',
+		},
+		remaining: time => `还剩约 ${time}`,
+		retry: '再试一次',
+		size: (time, megabytes) => `视频 ${time}，约 ${megabytes} MB`,
+		spotlight: '视频统一用「聚光灯」舞台录制。',
+		start: '开始导出',
+		vp9: '这个浏览器只能编出 VP9 视频，有些平台可能不收。',
+	},
 	formats: '.mid · .midi · .kar · .rmi',
 	github: 'GitHub 上的源代码',
 	instruments: {
