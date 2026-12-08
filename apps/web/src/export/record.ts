@@ -1,4 +1,6 @@
 import type { Song } from '../song/song'
+import type { Caption } from '../stage/view'
+import type { Format } from './compose'
 
 import { AudioBufferSource, BufferTarget, canEncodeAudio, CanvasSource, getFirstEncodableVideoCodec, Mp4OutputFormat, Output } from 'mediabunny'
 import { WorkletSynthesizer } from 'spessasynth_lib'
@@ -6,6 +8,7 @@ import workletUrl from 'spessasynth_lib/dist/spessasynth_processor.min.js?url'
 
 import { downloadSoundFont } from '../audio/player'
 import { Stage } from '../stage/stage'
+import { createComposer, formats } from './compose'
 
 const fps = 30
 const sampleRate = 48_000
@@ -13,11 +16,6 @@ const sampleRate = 48_000
 const leadIn = 1
 /** After the last note, the cast bows while the reverb rings out. */
 const tail = 3
-const width = 1920
-const height = 1080
-/** The stage keeps the painting's shape (1402 × 1122), so it is barely cropped. */
-const stageWidth = 1180
-const stageHeight = 944
 const videoBitrate = 6_000_000
 const audioBitrate = 192_000
 
@@ -28,14 +26,22 @@ export interface RecordedVideo {
 	videoCodec: string
 }
 
+export interface RecordOptions {
+	/** The title and byline to print, in the language of the cast list. */
+	caption: Caption
+	format: Format
+}
+
 /**
- * Records a song as a 1920 × 1080 MP4, in the page: the sound is
- * synthesized offline with the same SoundFont the page plays, and the stage
- * draws one frame at each 1/30 s of the video's time, so a slow machine
- * takes longer but makes the same video. The stage shows in `preview` while
- * it records. A prototype: the stage on a plain page, with no titles yet.
+ * Records a song as an MP4, 1920 × 1080 or 1080 × 1920, in the page: the
+ * sound is synthesized offline with the same SoundFont the page plays, and
+ * the stage draws one frame at each 1/30 s of the video's time, so a slow
+ * machine takes longer but makes the same video. Each frame lays the page
+ * out around the stage (see `createComposer`). The stage shows in `preview`
+ * while it records.
  */
-export async function recordVideo(song: Song, preview: HTMLElement): Promise<RecordedVideo> {
+export async function recordVideo(song: Song, preview: HTMLElement, { caption, format }: RecordOptions): Promise<RecordedVideo> {
+	const { arch, height, width } = formats[format]
 	const videoCodec = await getFirstEncodableVideoCodec(['avc', 'vp9'], { height, width })
 	if (!videoCodec || !(await canEncodeAudio('aac', { numberOfChannels: 2, sampleRate }))) {
 		throw new Error('This browser cannot encode H.264 or VP9 video with AAC sound.')
@@ -52,7 +58,7 @@ export async function recordVideo(song: Song, preview: HTMLElement): Promise<Rec
 		onLost: () => {
 			lost = true
 		},
-		recording: { height: stageHeight, now: () => now, width: stageWidth },
+		recording: { height: arch.height, now: () => now, width: arch.width },
 	})
 	try {
 		stage.setClock(() => Math.max(0, now - leadIn))
@@ -62,8 +68,7 @@ export async function recordVideo(song: Song, preview: HTMLElement): Promise<Rec
 		const canvas = document.createElement('canvas')
 		canvas.width = width
 		canvas.height = height
-		const context = canvas.getContext('2d')!
-		context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-paper').trim()
+		const compose = await createComposer(canvas, format, song, caption)
 
 		const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() })
 		const video = new CanvasSource(canvas, { bitrate: videoBitrate, codec: videoCodec })
@@ -91,8 +96,7 @@ export async function recordVideo(song: Song, preview: HTMLElement): Promise<Rec
 
 			stage.renderFrame()
 			// Read in the same task as the render: a WebGL canvas keeps its picture only until the page paints.
-			context.fillRect(0, 0, width, height)
-			context.drawImage(stage.canvas, (width - stageWidth) / 2, (height - stageHeight) / 2)
+			compose(stage.canvas, { levels: song.performers.map(performer => stage.levelOf(performer.category)), songTime, time: now })
 			await video.add(now, 1 / fps)
 		}
 		if (soundAdded < sound.length) {

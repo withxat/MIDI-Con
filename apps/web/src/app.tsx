@@ -25,6 +25,7 @@ import { applyLang, initialLang, messages } from './i18n'
 import { instrumentById } from './song/instruments'
 import { loadPiece, openingSong, pieceIds, pieceOf } from './song/library'
 import { isMidiFile, midiExtensions, SongError, songFromFile } from './song/load'
+import { formatTime } from './song/song'
 import { currentSet } from './stage/sets'
 import { initialStyle, rememberStyle, stagings, styleIds } from './stagings'
 import { useIdle } from './use-idle'
@@ -1524,9 +1525,4 @@ function ArrowIcon({ direction }: { direction: 'left' | 'right' }) {
 			<path d="M10 6H2m3-3L2 6l3 3" />
 		</svg>
 	)
-}
-
-function formatTime(seconds: number) {
-	const whole = Math.max(0, Math.floor(seconds))
-	return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
 }

@@ -156,3 +156,9 @@ function push<K, V>(map: Map<K, V[]>, key: K, value: V) {
 		map.set(key, [value])
 	}
 }
+
+/** A time as the page shows it, such as 3:07. */
+export function formatTime(seconds: number) {
+	const whole = Math.max(0, Math.floor(seconds))
+	return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
+}
