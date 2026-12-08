@@ -174,6 +174,11 @@ export class Stage implements StageView {
 		return new Stage(renderer, backdrop, recording)
 	}
 
+	/** What the stage draws into. A recording reads its frames from here. */
+	get canvas() {
+		return this.renderer.domElement
+	}
+
 	/** Downloads the artwork for a song's performers ahead of `setSong`. */
 	static preload(song: Song) {
 		return Promise.all(song.performers.map(performer => loadTexture(getArtwork(performer.category).src)))

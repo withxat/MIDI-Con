@@ -130,7 +130,7 @@ export class Player {
 }
 
 /** Reports progress on the compressed bytes, which is what the network carries. */
-async function downloadSoundFont(onProgress: (fraction: number) => void) {
+export async function downloadSoundFont(onProgress: (fraction: number) => void) {
 	const response = await fetch(soundFontUrl)
 	if (!response.ok || !response.body) {
 		throw new Error(`SoundFont request failed (${response.status})`)
