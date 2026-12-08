@@ -20,6 +20,7 @@
 
 - **Page**: the stage sits in an arch on a paper page, beside a printed-programme cast list whose names light up as each performer plays. A velvet curtain carries the show's moments: tuning up, the start, a file dragged over the page, the change of set, and the curtain call.
 - **Languages**: English and Chinese, following the browser's language until the reader picks one; `?lang=zh` or `?lang=en` asks for one.
+- **Usage counts**: midi.xat.sh reports anonymous events (the page opening, the first note, the pieces and files opened, style changes, time listened) to its own `/api/e`, which keeps them in Workers Analytics Engine. There are no cookies or user IDs, and a file's name never leaves the browser: only its size, length, and cast are counted.
 
 The programme lists eight public-domain pieces: a built-in arrangement of Pachelbel's Canon in D, which opens the show, and seven typesettings from the [Mutopia Project](https://www.mutopiaproject.org) (see Credits). Its last entry opens your own file: `.mid`, `.midi`, `.kar`, or `.rmi`, up to 8 MB, read in the browser and never uploaded. Keys: Space plays and pauses, ← and → skip 5 seconds, O opens the programme.
 
@@ -46,12 +47,13 @@ The SoundFont ships with the app as a gzipped SF3 (about 1.4 MB, from the 9.3 MB
 | `pnpm --filter web ui-font`   | Rebuild the Chinese UI font after changing Chinese copy             |
 | `pnpm --filter web songs`     | Download the programme's pieces from Mutopia again (needs unzip)    |
 
-`apps/web/dist` is a static site, deployed to [midi.xat.sh](https://midi.xat.sh) by Cloudflare Pages. There, `public/_headers` makes the hashed files under `/assets` cache for a year and keeps the `pages.dev` addresses out of search results. The page is in English at `/` and in Chinese at `/?lang=zh`: `index.html` links the two with hreflang, `src/i18n.ts` sets each one's title, description, and canonical link, and `public/sitemap.xml` lists both. `public/og.jpg` is the picture link previews show.
+`apps/web/dist` is a static site, deployed to [midi.xat.sh](https://midi.xat.sh) by Cloudflare Pages. There, `public/_headers` makes the hashed files under `/assets` cache for a year and keeps the `pages.dev` addresses out of search results. The page is in English at `/` and in Chinese at `/?lang=zh`: `index.html` links the two with hreflang, `src/i18n.ts` sets each one's title, description, and canonical link, and `public/sitemap.xml` lists both. `public/og.jpg` is the picture link previews show. Pages builds from the repository root, so it deploys the root `functions/` too: `functions/api/e.ts` hands the usage events to `apps/web/functions/api/e.ts`, and the project binds the Analytics Engine dataset `midicon_events` to it as `EVENTS` in production.
 
 ## Project Structure
 
 ```
 apps/web/
+├── functions/api/e.ts  # Receives the page's usage events
 ├── public/
 │   ├── characters/     # Performer artwork, one WebP per instrument family
 │   └── sets/           # Stage backdrops; each visit gets one at random
@@ -60,6 +62,7 @@ apps/web/
     ├── song/           # MIDI parsing, instrument families, the programme's pieces
     ├── stage/          # three.js stage: lighting, performers, layout, notes
     ├── stagings/       # The other stage styles, drawn in the page
+    ├── analytics.ts    # Anonymous usage events
     ├── i18n.ts         # English and Chinese copy
     └── app.tsx         # Page: the arch, curtain, programme, and transport
 ```

@@ -19,6 +19,7 @@ import LineRotateCcw from 'kubai-icons-react/line/icons/rotate-ccw'
 import LineX from 'kubai-icons-react/line/icons/x'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { track, trackFile, trackPlay, trackPlaying } from './analytics'
 import { Player } from './audio/player'
 import { applyLang, initialLang, messages } from './i18n'
 import { instrumentById } from './song/instruments'
@@ -143,6 +144,7 @@ export function App() {
 				// A lost WebGPU device never comes back; start over on WebGL 2, which every browser here has.
 				onLost: () => {
 					lost = true
+					track('fail', { kind: 'gpu' })
 					if (!disposed && !forceWebGL) {
 						created?.dispose()
 						created = null
@@ -180,6 +182,7 @@ export function App() {
 		}).catch(() => {
 			if (!cancelled) {
 				setFailed(true)
+				track('fail', { kind: 'player' })
 			}
 		})
 		return () => {
@@ -196,6 +199,13 @@ export function App() {
 		const mood: StageMood = isDragging ? 'empty' : status === 'loading' ? 'ready' : status
 		stage?.setMood(mood)
 	}, [stage, status, isDragging])
+
+	useEffect(() => {
+		trackPlaying(status === 'playing')
+		if (status === 'ended') {
+			track('end', { piece: pieceOf(songRef.current) ?? 'file' })
+		}
+	}, [status])
 
 	// After the last note the cast bows, then the curtain comes down.
 	useEffect(() => {
@@ -237,6 +247,9 @@ export function App() {
 			player.seek(0)
 		}
 		if (await player.play()) {
+			if (status !== 'paused') {
+				trackPlay()
+			}
 			setStatus('playing')
 			setAwaitingStart(false)
 		}
@@ -320,6 +333,7 @@ export function App() {
 		}
 		setSwitching(false)
 		if (started) {
+			trackPlay()
 			setStatus('playing')
 			setAwaitingStart(false)
 		}
@@ -338,16 +352,23 @@ export function App() {
 
 	const pickPiece = useCallback((id: PieceId) => {
 		setPlaybillOpen(false)
+		track('piece', { piece: id })
 		void openSong(loadPiece(id), curtainRef.current !== null)
+	}, [openSong])
+
+	const openFile = useCallback((file: File, curtainIsDown: boolean) => {
+		const arriving = songFromFile(file)
+		trackFile(file, arriving)
+		void openSong(arriving, curtainIsDown)
 	}, [openSong])
 
 	const handleFileInput = useCallback((event: ChangeEvent<HTMLInputElement>) => {
 		const file = event.target.files?.[0]
 		event.target.value = ''
 		if (file) {
-			void openSong(songFromFile(file), curtainRef.current !== null)
+			openFile(file, curtainRef.current !== null)
 		}
-	}, [openSong])
+	}, [openFile])
 
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
@@ -405,7 +426,7 @@ export function App() {
 			const file = files.find(isMidiFile) ?? files[0]
 			if (file) {
 				setPlaybillOpen(false)
-				void openSong(songFromFile(file), true)
+				openFile(file, true)
 			}
 		},
 	}
@@ -420,6 +441,9 @@ export function App() {
 	}, [stage, byline, lang, title])
 
 	const chooseStyle = useCallback((next: StyleId) => {
+		if (next !== style) {
+			track('style', { from: style, to: next })
+		}
 		rememberStyle(next)
 		setStyle(next)
 		// A `?style=` link chose the first one; keep the address saying what is on stage.
@@ -428,7 +452,7 @@ export function App() {
 			url.searchParams.set('style', next)
 			history.replaceState(null, '', url)
 		}
-	}, [])
+	}, [style])
 
 	return (
 		<main
