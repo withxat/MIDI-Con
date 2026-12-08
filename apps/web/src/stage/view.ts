@@ -22,5 +22,6 @@ export interface StageView {
 	setCaption?: (caption: Caption) => void
 	setClock: (clock: () => number) => void
 	setMood: (mood: StageMood) => void
+	/** Puts a song's performers on stage, in the current cast; the same song again after the cast changes. */
 	setSong: (song: null | Song) => Promise<void> | void
 }

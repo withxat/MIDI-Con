@@ -289,6 +289,9 @@ export class Stage implements StageView {
 		for (const [index, actor] of entranceOrder.entries()) {
 			actor.enterAt = start + index * 0.09
 		}
+		// A new cast can walk on in the middle of the song; the next frame finds their place in it, so they
+		// don't react to every note they missed.
+		this.lastTime = 0
 		this.actors.push(...arrivals)
 	}
 

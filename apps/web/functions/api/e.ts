@@ -10,6 +10,8 @@
  * order `columns` lists them, text from blob3 and numbers from double1.
  */
 export const columns = {
+	/** The cast on stage changed. */
+	cast: { blobs: ['from', 'to'], doubles: [] },
 	/** A song played to its last note: a piece of the programme, or `file`. */
 	end: { blobs: ['piece'], doubles: [] },
 	/** A video finished: its video codec, how long it took (`render`, in seconds), and its size in MB. */
@@ -32,8 +34,11 @@ export const columns = {
 	start: { blobs: [], doubles: ['seconds'] },
 	/** The stage style changed. */
 	style: { blobs: ['from', 'to'], doubles: [] },
-	/** The page opened. `days` since this device's first visit; `first` is 1 on that visit. */
-	view: { blobs: ['lang', 'style', 'set', 'device', 'referrer', 'source'], doubles: ['days', 'first'] },
+	/**
+	 * The page opened. `days` since this device's first visit; `first` is 1 on that visit. `cast` came last, so
+	 * the earlier columns kept their places.
+	 */
+	view: { blobs: ['lang', 'style', 'set', 'device', 'referrer', 'source', 'cast'], doubles: ['days', 'first'] },
 } as const
 
 type Columns = typeof columns

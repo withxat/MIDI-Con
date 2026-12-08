@@ -2,6 +2,7 @@ import type { ExportProblem, Format } from './export/formats'
 import type { InstrumentCategory } from './song/instruments'
 import type { PieceId } from './song/library'
 import type { SongProblem } from './song/load'
+import type { CastId } from './stage/artwork'
 import type { StyleId } from './stagings'
 
 export type Lang = 'en' | 'zh'
@@ -18,6 +19,11 @@ const en = {
 		ready: 'Up next',
 	} satisfies Record<Act, string>,
 	cast: 'The cast',
+	castPick: 'Choose the cast',
+	casts: {
+		cape: 'Pink hair, black cape',
+		hoodie: 'Silver hair, yellow hoodie',
+	} satisfies Record<CastId, string>,
 	curtain: {
 		another: 'Another song',
 		bravo: 'Bravo!',
@@ -142,6 +148,11 @@ const zh: Messages = {
 		ready: '即将开演',
 	},
 	cast: '演出阵容',
+	castPick: '选一套演员',
+	casts: {
+		cape: '粉发斗篷',
+		hoodie: '银发卫衣',
+	},
 	curtain: {
 		another: '换一首',
 		bravo: '谢谢聆听',

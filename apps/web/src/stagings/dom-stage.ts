@@ -65,11 +65,10 @@ export class DomStage implements StageView {
 		this.frameData.mood = mood
 	}
 
+	/** Also puts the same song on again, with the current cast. */
 	setSong(song: null | Song) {
-		if (song !== this.song) {
-			this.song = song
-			this.dirty = true
-		}
+		this.song = song
+		this.dirty = true
 	}
 
 	dispose() {

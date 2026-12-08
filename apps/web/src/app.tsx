@@ -5,6 +5,7 @@ import type { Lang, Messages } from './i18n'
 import type { PieceId } from './song/library'
 import type { SongProblem } from './song/load'
 import type { Song } from './song/song'
+import type { CastId } from './stage/artwork'
 import type { StageMood, StageView } from './stage/view'
 import type { StyleId } from './stagings'
 
@@ -30,6 +31,7 @@ import { instrumentById } from './song/instruments'
 import { loadPiece, openingSong, pieceIds, pieceOf } from './song/library'
 import { isMidiFile, midiExtensions, SongError, songFromFile } from './song/load'
 import { formatTime } from './song/song'
+import { castIds, currentCast, faceOf, selectCast } from './stage/artwork'
 import { currentSet } from './stage/sets'
 import { initialStyle, rememberStyle, stagings, styleIds } from './stagings'
 import { useIdle } from './use-idle'
@@ -78,6 +80,7 @@ export function App() {
 
 	const [lang, setLang] = useState<Lang>(initialLang)
 	const [style, setStyle] = useState<StyleId>(initialStyle)
+	const [cast, setCast] = useState<CastId>(currentCast)
 	const [stage, setStage] = useState<null | StageView>(null)
 	const [song, setSong] = useState<Song>(openingSong)
 	const [status, setStatus] = useState<Status>('loading')
@@ -197,9 +200,10 @@ export function App() {
 		}
 	}, [])
 
+	// A new cast takes over the song on stage.
 	useEffect(() => {
 		void stage?.setSong(song)
-	}, [stage, song])
+	}, [stage, song, cast])
 
 	useEffect(() => {
 		const mood: StageMood = isDragging ? 'empty' : status === 'loading' ? 'ready' : status
@@ -476,6 +480,20 @@ export function App() {
 		}
 	}, [style])
 
+	const chooseCast = useCallback((next: CastId) => {
+		if (next === cast) {
+			return
+		}
+		track('cast', { from: cast, to: next })
+		selectCast(next)
+		setCast(next)
+		const url = new URL(location.href)
+		if (url.searchParams.has('cast')) {
+			url.searchParams.set('cast', next)
+			history.replaceState(null, '', url)
+		}
+	}, [cast])
+
 	return (
 		<main
 			className={`
@@ -624,6 +642,8 @@ export function App() {
 
 					<Programme
 						byline={byline}
+						cast={cast}
+						onCast={chooseCast}
 						onStyle={chooseStyle}
 						song={song}
 						stage={stage}
@@ -781,6 +801,64 @@ function StyleSwitch({ className = '', onChange, style, t }: { className?: strin
 						</div>
 					)
 				: null}
+		</div>
+	)
+}
+
+/**
+ * The casts side by side, each as its face. A phone's programme has room for
+ * one face only: the cast on stage, which brings on the next cast when tapped.
+ * The choice is kept for the next visit.
+ */
+function CastSwitch({ cast, className = '', onChange, single = false, t }: {
+	cast: CastId
+	className?: string
+	onChange: (cast: CastId) => void
+	single?: boolean
+	t: Messages
+}) {
+	if (single) {
+		const next = castIds[(castIds.indexOf(cast) + 1) % castIds.length]!
+		return (
+			<button
+				className={`
+					size-9 shrink-0 overflow-hidden rounded-full border border-ink/12 bg-paper
+					pointer-coarse:size-11
+					${className}
+				`}
+				aria-label={`${t.castPick}: ${t.casts[cast]}`}
+				onClick={() => onChange(next)}
+				title={t.casts[cast]}
+				type="button"
+			>
+				<img alt="" className="size-full" draggable={false} src={faceOf(cast)} />
+			</button>
+		)
+	}
+	return (
+		<div aria-label={t.castPick} className="flex shrink-0 items-center gap-1.5" role="group">
+			{castIds.map(id => (
+				<button
+					className={`
+						size-8 shrink-0 overflow-hidden rounded-full bg-paper transition duration-200
+						pointer-coarse:size-9
+						${id === cast
+					? 'outline-2 outline-offset-1 outline-rose'
+					: `
+						opacity-55 outline outline-ink/12
+						hover:opacity-100
+					`}
+					`}
+					aria-label={t.casts[id]}
+					aria-pressed={id === cast}
+					key={id}
+					onClick={() => onChange(id)}
+					title={t.casts[id]}
+					type="button"
+				>
+					<img alt="" className="size-full" draggable={false} src={faceOf(id)} />
+				</button>
+			))}
 		</div>
 	)
 }
@@ -1536,6 +1614,8 @@ const titleSizes = [
 /** Title, cast and house notes beside the stage, like a printed programme. */
 function Programme({
 	byline,
+	cast,
+	onCast,
 	onStyle,
 	song,
 	stage,
@@ -1545,6 +1625,8 @@ function Programme({
 	title,
 }: {
 	byline: string
+	cast: CastId
+	onCast: (cast: CastId) => void
 	onStyle: (style: StyleId) => void
 	song: Song
 	stage: null | StageView
@@ -1643,63 +1725,78 @@ function Programme({
 				compact:flex compact:flex-col
 			"
 			>
-				<h2 className="
-					mb-3 text-xs font-medium tracking-[0.18em] text-ink/55 uppercase
+				<div className="
+					mb-3 flex items-center justify-between gap-3
 					compact:hidden
 				"
 				>
-					{t.cast}
-				</h2>
-				<ol className={`
-					${song.performers.length > crowdedCast ? 'grid grid-cols-2 gap-x-7' : 'flex flex-col'}
-					compact:-m-4 compact:flex compact:min-h-0 compact:flex-row compact:flex-wrap compact:gap-x-4 compact:gap-y-1.5 compact:overflow-y-auto compact:mask-b-from-[calc(100%-1rem)] compact:p-4
-				`}
-				>
-					{song.performers.map((performer, index) => (
-						<li
-							className="
-								flex cast-row items-center gap-3 py-[clamp(0.2rem,0.75vh,0.4rem)]
-								compact:gap-2 compact:py-0.5
-							"
-							ref={(element) => {
-								rowsRef.current[index] = element
-							}}
-							key={performer.category}
-							style={{ '--accent': instrumentById[performer.category].accent } as CSSProperties}
-						>
-							<span className="size-2 shrink-0 rounded-full" data-part="dot" />
-							<span
+					<h2 className="text-xs font-medium tracking-[0.18em] text-ink/55 uppercase">{t.cast}</h2>
+					<CastSwitch cast={cast} onChange={onCast} t={t} />
+				</div>
+				{/* On a phone the heading is hidden, and the cast's face leads its names instead. */}
+				<div className="compact:flex compact:min-h-0 compact:gap-3">
+					<CastSwitch
+						className="
+							relative z-10 hidden self-start
+							compact:block
+						"
+						cast={cast}
+						onChange={onCast}
+						t={t}
+						single
+					/>
+					<ol className={`
+						${song.performers.length > crowdedCast ? 'grid grid-cols-2 gap-x-7' : 'flex flex-col'}
+						compact:-m-4 compact:flex compact:min-h-0 compact:min-w-0 compact:flex-1 compact:flex-row compact:flex-wrap compact:gap-x-4 compact:gap-y-1.5 compact:overflow-y-auto
+						compact:mask-b-from-[calc(100%-1rem)] compact:p-4
+					`}
+					>
+						{song.performers.map((performer, index) => (
+							<li
 								className="
-									text-[15px] font-medium
-									compact:text-sm
+									flex cast-row items-center gap-3 py-[clamp(0.2rem,0.75vh,0.4rem)]
+									compact:gap-2 compact:py-0.5
 								"
-								data-part="name"
+								ref={(element) => {
+									rowsRef.current[index] = element
+								}}
+								key={performer.category}
+								style={{ '--accent': instrumentById[performer.category].accent } as CSSProperties}
 							>
-								{t.instruments[performer.category]}
-								{performer.channels.length > 1
-									? <span className="ml-1 text-[11px] text-ink/50 tabular-nums">{`×${performer.channels.length}`}</span>
-									: null}
-							</span>
-							<span
-								className="
-									mx-1 h-px flex-1 border-b border-dotted border-ink/25
-									compact:hidden
-								"
-								aria-hidden="true"
-							/>
-							<span
-								className="
-									grid w-4 place-items-center
-									compact:hidden
-								"
-								aria-hidden="true"
-								data-part="note"
-							>
-								<NoteIcon className="size-3.5" />
-							</span>
-						</li>
-					))}
-				</ol>
+								<span className="size-2 shrink-0 rounded-full" data-part="dot" />
+								<span
+									className="
+										text-[15px] font-medium
+										compact:text-sm
+									"
+									data-part="name"
+								>
+									{t.instruments[performer.category]}
+									{performer.channels.length > 1
+										? <span className="ml-1 text-[11px] text-ink/50 tabular-nums">{`×${performer.channels.length}`}</span>
+										: null}
+								</span>
+								<span
+									className="
+										mx-1 h-px flex-1 border-b border-dotted border-ink/25
+										compact:hidden
+									"
+									aria-hidden="true"
+								/>
+								<span
+									className="
+										grid w-4 place-items-center
+										compact:hidden
+									"
+									aria-hidden="true"
+									data-part="note"
+								>
+									<NoteIcon className="size-3.5" />
+								</span>
+							</li>
+						))}
+					</ol>
+				</div>
 			</section>
 
 			<div className="

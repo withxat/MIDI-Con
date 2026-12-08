@@ -32,7 +32,7 @@ export function track<E extends EventName>(name: E, fields: EventFields<E>) {
 }
 
 /** Counts the visit, straight away, so a reader who leaves at once is counted too. */
-export function trackView(fields: Pick<EventFields<'view'>, 'lang' | 'set' | 'style'>) {
+export function trackView(fields: Pick<EventFields<'view'>, 'cast' | 'lang' | 'set' | 'style'>) {
 	const today = new Date().toISOString().slice(0, 10)
 	const first = localStorage.getItem(firstVisitKey)
 	if (first === null) {
