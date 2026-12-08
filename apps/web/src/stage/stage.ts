@@ -49,6 +49,17 @@ const set = sets[setName]
  */
 const focus = { u: [0.08, 0.92], v: [0.05, 0.9] } as const
 
+/**
+ * Draws frames for a video instead of the live stage: at a fixed size in
+ * pixels, only when `renderFrame` asks for one, and at the video's time.
+ */
+export interface Recording {
+	height: number
+	/** The video's time in seconds, which entrances, bows, and fades follow instead of the wall clock. */
+	now: () => number
+	width: number
+}
+
 interface Actor {
 	accent: Color
 	bounce: number
@@ -102,21 +113,26 @@ export class Stage implements StageView {
 	private readonly camera = new OrthographicCamera()
 	private clock: () => number = () => 0
 	private readonly house = uniform(0)
-	private lastFrame = performance.now()
+	/** `now` at the last frame. */
+	private lastFrame: number
 	private lastTime = 0
 	private readonly lampSlots = Array.from({ length: slotCount }, () => new Vector4())
 	private mood: StageMood = 'empty'
 	private readonly notes = new NoteParticles()
+	/** The time in seconds that entrances, bows, and fades follow: the wall clock, or a recording's own. */
+	private readonly now: () => number
 	private readonly pipeline: RenderPipeline
 	private readonly renderer: WebGPURenderer
-	private readonly resizeObserver: ResizeObserver
+	private readonly resizeObserver?: ResizeObserver
 	private readonly scene = new Scene()
 	private song: null | Song = null
 	private readonly spotSlots = Array.from({ length: slotCount }, () => new Vector4())
 	private zoom = 1
 
-	private constructor(renderer: WebGPURenderer, backdrop: Texture) {
+	private constructor(renderer: WebGPURenderer, backdrop: Texture, recording: Recording | undefined) {
 		this.renderer = renderer
+		this.now = recording?.now ?? (() => performance.now() / 1000)
+		this.lastFrame = this.now()
 		this.camera.position.z = 10
 		this.scene.add(this.createBackdrop(backdrop), this.notes.object)
 
@@ -125,6 +141,10 @@ export class Stage implements StageView {
 		this.pipeline = new RenderPipeline(renderer)
 		this.pipeline.outputNode = color.add(bloom(color, 0.45 * set.bloom, 0.4, 0.72))
 
+		if (recording) {
+			this.resize(recording.width, recording.height)
+			return
+		}
 		const container = renderer.domElement.parentElement!
 		this.resizeObserver = new ResizeObserver(() => this.resize(container.clientWidth, container.clientHeight))
 		this.resizeObserver.observe(container)
@@ -137,8 +157,9 @@ export class Stage implements StageView {
 	 * browser has it and WebGL 2 otherwise.
 	 * `onLost` is called if the GPU device is lost later (a driver reset or a
 	 * GPU process crash), after which this stage draws nothing.
+	 * With `recording`, the canvas still fills `container`, as a preview.
 	 */
-	static async create(container: HTMLElement, { forceWebGL = false, onLost }: { forceWebGL?: boolean, onLost: () => void }) {
+	static async create(container: HTMLElement, { forceWebGL = false, onLost, recording }: { forceWebGL?: boolean, onLost: () => void, recording?: Recording }) {
 		const canvas = document.createElement('canvas')
 		canvas.style.display = 'block'
 		canvas.style.width = '100%'
@@ -146,11 +167,11 @@ export class Stage implements StageView {
 		container.append(canvas)
 		const renderer = new WebGPURenderer({ antialias: true, canvas, forceWebGL })
 		renderer.onDeviceLost = onLost
-		renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+		renderer.setPixelRatio(recording ? 1 : Math.min(window.devicePixelRatio, 2))
 		renderer.setClearColor(0x1A0B12)
 		const [backdrop] = await Promise.all([loadTexture(`/sets/${setName}.webp`), renderer.init()])
 		canvas.dataset.backend = 'isWebGPUBackend' in renderer.backend ? 'webgpu' : 'webgl2'
-		return new Stage(renderer, backdrop)
+		return new Stage(renderer, backdrop, recording)
 	}
 
 	/** Downloads the artwork for a song's performers ahead of `setSong`. */
@@ -164,6 +185,15 @@ export class Stage implements StageView {
 		return actor ? actor.light * actor.presence : 0
 	}
 
+	/** Draws a recording's next frame, at the time its `now` gives. Read the canvas before the task ends. */
+	renderFrame() {
+		// The render pipeline draws the scene once per three.js frame, and only the animation loop starts a new
+		// frame. A recording has no loop, so it starts its own, through a private API: check recordings after
+		// upgrading three.
+		(this.renderer as unknown as { _nodes: { nodeFrame: { update: () => void } } })._nodes.nodeFrame.update()
+		this.frame()
+	}
+
 	setClock(clock: () => number) {
 		this.clock = clock
 	}
@@ -172,7 +202,7 @@ export class Stage implements StageView {
 		if (mood === this.mood) {
 			return
 		}
-		const now = performance.now() / 1000
+		const now = this.now()
 		if (mood === 'ended') {
 			// Curtain call: one hop each, from one end of the line to the other.
 			const byPosition = [...this.actors].sort((a, b) => a.u - b.u)
@@ -184,7 +214,7 @@ export class Stage implements StageView {
 	}
 
 	async setSong(song: null | Song) {
-		const now = performance.now() / 1000
+		const now = this.now()
 		for (const actor of this.actors) {
 			actor.leaving = true
 		}
@@ -250,7 +280,7 @@ export class Stage implements StageView {
 
 		// Walk on from the back row forwards, a beat apart.
 		const entranceOrder = [...arrivals].sort((a, b) => a.v - b.v || a.u - b.u)
-		const start = Math.max(now, performance.now() / 1000) + (this.actors.length > 0 ? 0.35 : 0.1)
+		const start = Math.max(now, this.now()) + (this.actors.length > 0 ? 0.35 : 0.1)
 		for (const [index, actor] of entranceOrder.entries()) {
 			actor.enterAt = start + index * 0.09
 		}
@@ -260,7 +290,7 @@ export class Stage implements StageView {
 	dispose() {
 		// Also stops a `setSong` that is still loading artwork from adding performers.
 		this.song = null
-		this.resizeObserver.disconnect()
+		this.resizeObserver?.disconnect()
 		void this.renderer.setAnimationLoop(null)
 		this.pipeline.dispose()
 		this.renderer.dispose()
@@ -320,11 +350,10 @@ export class Stage implements StageView {
 	}
 
 	private frame() {
-		const nowMs = performance.now()
-		// Fades use the real elapsed time, so a slow frame rate never slows the lighting down.
-		const dt = (nowMs - this.lastFrame) / 1000
-		const now = nowMs / 1000
-		this.lastFrame = nowMs
+		const now = this.now()
+		// Fades use the time since the last frame, so a slow frame rate never slows the lighting down.
+		const dt = now - this.lastFrame
+		this.lastFrame = now
 
 		const target = lighting[this.mood]
 		const ease = (value: number, goal: number, seconds: number) => value + (goal - value) * (1 - Math.exp(-dt / seconds))
