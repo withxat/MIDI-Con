@@ -72,11 +72,11 @@ apps/web/
 - The SoundFont is A320U.sf2 by Milton Paredes (GPL-2.0), the same pinned file [signal](https://github.com/ryohey/signal) uses as "Signal Factory Sound". This repository stores and serves a re-encoded copy, `apps/web/src/audio/a320u.sf3gz`, made by `apps/web/scripts/build-soundfont.mjs`; its notice is [`apps/web/public/soundfont-license.txt`](apps/web/public/soundfont-license.txt).
 - Seven of the programme's pieces are [Mutopia Project](https://www.mutopiaproject.org) typesettings, each marked Public Domain on its Mutopia page: Mozart's Dies irae (Martin Norbäck) and Queen of the Night aria (Deborah Lowrey), the first movement of Beethoven's Symphony No. 5 (Stelios Samelis), Grieg's Anitra's Dance (Deborah Lowrey), Handel's Hallelujah Chorus (Joshua Koo), Joplin's The Entertainer (Chris Sawer), and the Bach/Gounod Ave Maria (Yann Leprince). `apps/web/scripts/build-songs.mjs` downloads them into `apps/web/src/song/library/` and corrects the instruments of four whose MIDI export doesn't match the score.
 - Type is [Fraunces](https://fonts.google.com/specimen/Fraunces), [Figtree](https://fonts.google.com/specimen/Figtree), and, for Chinese, [Noto Sans SC and Noto Serif SC](https://github.com/notofonts/noto-cjk), all under the SIL Open Font License.
-- Scaffolded from [Monorepo-Template](https://github.com/withxat/Monorepo-Template).
+- Scaffolded from [Monorepo-Template](https://github.com/withxat/monorepo-template).
 
 ## Author
 
 **MIDI-Con** © [Xat](https://github.com/withxat), released under the [MIT](LICENSE) License.<br>
-Authored and maintained by Xat with help from contributors ([list](https://github.com/withxat/MIDI-Con/graphs/contributors)).
+Authored and maintained by Xat with help from contributors ([list](https://github.com/withxat/midi-con/graphs/contributors)).
 
 > [Blog](https://xat.sh) · GitHub [@withxat](https://github.com/withxat) · Telegram [@withxat](https://t.me/withxat) · X [@withxat](https://x.com/withxat) · Email [i@xat.sh](mailto:i@xat.sh)

@@ -964,7 +964,7 @@ function GitHubLink({ className = '', t }: { className?: string, t: Messages }) 
 				${className}
 			`}
 			aria-label={t.github}
-			href="https://github.com/withxat/MIDI-Con"
+			href="https://github.com/withxat/midi-con"
 			rel="noopener"
 			target="_blank"
 			title={t.github}
