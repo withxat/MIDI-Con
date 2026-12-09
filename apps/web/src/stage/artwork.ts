@@ -1,5 +1,7 @@
 import type { InstrumentCategory } from '../song/instruments'
 
+import { loadOwnCast, ownFace, ownPicture, ownPictureCount } from './own-cast'
+
 export interface Artwork {
 	/** Width over height of the trimmed image. */
 	aspect: number
@@ -13,13 +15,16 @@ export interface Artwork {
 }
 
 /**
- * The casts, in the order the switch lists them. A cast's pictures are
+ * The house casts, in the order the switch lists them. A cast's pictures are
  * `/characters/<cast>/<instrument>.webp`, and its face for the switch is
  * `/characters/<cast>/face.webp`.
  */
-export const castIds = ['cape', 'hoodie'] as const
+const houseCasts = ['cape', 'hoodie'] as const
 
-export type CastId = typeof castIds[number]
+type HouseCast = typeof houseCasts[number]
+
+/** `mine` is the reader's own cast (see own-cast.ts), on stage once it has a picture. */
+export type CastId = 'mine' | HouseCast
 
 /** Every cast is drawn in the same poses, so one size per instrument puts every face at one scale. */
 const sizes: Record<InstrumentCategory, number> = {
@@ -39,7 +44,7 @@ const sizes: Record<InstrumentCategory, number> = {
 }
 
 /** Each image is trimmed to its outline, so the feet (or the instrument's legs) touch the bottom edge. */
-const aspects: Record<CastId, Record<InstrumentCategory, number>> = {
+const aspects: Record<HouseCast, Record<InstrumentCategory, number>> = {
 	cape: {
 		bass: 503 / 528,
 		brass: 419 / 523,
@@ -74,8 +79,13 @@ const aspects: Record<CastId, Record<InstrumentCategory, number>> = {
 
 const storageKey = 'midicon:cast'
 
+/** The casts the switch lists: the house's, then the reader's own if they have made one. */
+export function castIds(): CastId[] {
+	return ownPictureCount() > 0 ? [...houseCasts, 'mine'] : [...houseCasts]
+}
+
 function isCast(name: null | string): name is CastId {
-	return (castIds as readonly (null | string)[]).includes(name)
+	return (castIds() as (null | string)[]).includes(name)
 }
 
 /** `?cast=hoodie` asks for a cast; otherwise the last one chosen, or the cape. */
@@ -88,7 +98,13 @@ function initialCast(): CastId {
 	return isCast(saved) ? saved : 'cape'
 }
 
-let cast = initialCast()
+let cast: CastId = 'cape'
+
+/** Reads the reader's own cast from this browser, then puts on the cast they asked for or chose last. Call before the page renders. */
+export async function loadCasts() {
+	await loadOwnCast()
+	cast = initialCast()
+}
 
 export function currentCast() {
 	return cast
@@ -102,9 +118,20 @@ export function selectCast(next: CastId) {
 
 /** The cast's face, for the switch. */
 export function faceOf(id: CastId) {
-	return `/characters/${id}/face.webp`
+	return id === 'mine' ? ownFace() ?? '/characters/cape/face.webp' : `/characters/${id}/face.webp`
 }
 
+/** The house picture of one instrument, which the reader's own pictures copy. */
+export function housePicture(category: InstrumentCategory) {
+	return `/characters/cape/${category}.webp`
+}
+
+/** The reader's own cast is drawn in the house poses, so it takes the same sizes; an instrument without a picture keeps the cape's. */
 export function getArtwork(category: InstrumentCategory): Artwork {
-	return { aspect: aspects[cast][category], size: sizes[category], src: `/characters/${cast}/${category}.webp` }
+	const own = cast === 'mine' ? ownPicture(category) : undefined
+	if (own) {
+		return { ...own, size: sizes[category] }
+	}
+	const house = cast === 'mine' ? 'cape' : cast
+	return { aspect: aspects[house][category], size: sizes[category], src: `/characters/${house}/${category}.webp` }
 }

@@ -3,6 +3,7 @@ import type { InstrumentCategory } from './song/instruments'
 import type { PieceId } from './song/library'
 import type { SongProblem } from './song/load'
 import type { CastId } from './stage/artwork'
+import type { OwnCastProblem } from './stage/own-cast'
 import type { StyleId } from './stagings'
 
 export type Lang = 'en' | 'zh'
@@ -23,6 +24,7 @@ const en = {
 	casts: {
 		cape: 'Pink hair, black cape',
 		hoodie: 'Silver hair, yellow hoodie',
+		mine: 'Your own cast',
 	} satisfies Record<CastId, string>,
 	curtain: {
 		another: 'Another song',
@@ -89,6 +91,36 @@ const en = {
 	language: 'Language',
 	open: 'Choose a piece',
 	openShort: 'Pieces',
+	own: {
+		add: 'Make your own cast',
+		characterPrompt: 'Draw a full-body, front-facing chibi anime character: [describe your character, or work from the attached picture]. About two and a half heads tall, a big head on a small body, bold clean dark outlines, flat colours with soft shading, a lively expression, standing straight with arms relaxed at the sides, nothing cropped, on a transparent background.',
+		choose: (instrument: string) => `Add a picture for ${instrument}`,
+		close: 'Close',
+		confirmDelete: 'Tap again to delete',
+		copied: 'Copied',
+		copy: 'Copy',
+		count: (count: number, total: number) => `${count}/${total}`,
+		delete: 'Delete',
+		edit: 'Change your own cast',
+		heading: 'Your own cast',
+		instrumentPrompt: 'The first picture is my character and the second is a pose reference. Draw the character from the first picture playing exactly as in the second: the same pose, instrument, angle, and framing, in the same style and proportions. Only the character and the instrument, nothing cropped, on a transparent background.',
+		intro: 'Draw your character with an AI image tool that takes pictures, such as ChatGPT or Gemini, then put the pictures here. They stay in this browser and are never uploaded. Clearing the browser’s data deletes them, so keep your own copies.',
+		problems: {
+			empty: 'Nothing was left once the backdrop was removed.',
+			storage: 'This browser couldn’t keep the picture. A private window or a full disk can stop it.',
+			unreadable: 'That picture couldn’t be read. Try a PNG, JPEG, or WebP.',
+		} satisfies Record<OwnCastProblem, string>,
+		reference: (instrument: string) => `Download the ${instrument} reference`,
+		remove: (instrument: string) => `Remove the ${instrument} picture`,
+		stage: 'Put on stage',
+		step1: 'Draw your character',
+		step1Hint: 'Replace the part in brackets, or attach a picture to work from.',
+		step2: 'Draw them playing each instrument',
+		step2Hint: 'For each instrument, start a new chat and send two pictures: first your character from step 1, then that instrument’s reference, downloaded from its box below. Send this prompt with them.',
+		step3: 'Put each picture in its box',
+		step3Hint: 'The Voices picture also gives your cast its face, and an instrument left empty is played by the house cast. A plain backdrop is removed for you.',
+		working: 'Cutting out…',
+	},
 	pageDescription: 'Play any MIDI file online for free. Drop a .mid and a chibi ensemble performs it on a spotlit stage, with real SoundFont sound. Nothing is uploaded.',
 	pageTitle: 'Midicon: play MIDI files online in a pocket theatre',
 	performers: (count: number) => (count === 1 ? '1 performer' : `${count} performers`),
@@ -152,6 +184,7 @@ const zh: Messages = {
 	casts: {
 		cape: '粉发斗篷',
 		hoodie: '银发卫衣',
+		mine: '你的角色',
 	},
 	curtain: {
 		another: '换一首',
@@ -218,6 +251,36 @@ const zh: Messages = {
 	language: '语言',
 	open: '选一首曲子',
 	openShort: '选曲',
+	own: {
+		add: '做一套自己的角色',
+		characterPrompt: '画一个 Q 版动漫角色的全身正面立绘：[描述你的角色，或者参考附上的图片]。约 2.5 头身，大头小身子，粗而干净的深色描边，平涂上色配柔和阴影，表情生动，站姿端正，双手自然垂在身侧，完整不裁切，透明背景。',
+		choose: instrument => `给${instrument}放一张图`,
+		close: '关闭',
+		confirmDelete: '再点一次，全部删除',
+		copied: '已复制',
+		copy: '复制',
+		count: (count, total) => `已放 ${count}/${total} 张`,
+		delete: '全部删除',
+		edit: '修改你的角色',
+		heading: '你的角色',
+		instrumentPrompt: '第 1 张图是我的角色，第 2 张图是姿势参考。画第 1 张图里的角色，完全照第 2 张图的姿势、乐器、角度和构图来演奏，画风和比例也和第 2 张图一致。画面里只有角色和乐器，完整不裁切，透明背景。',
+		intro: '用 ChatGPT、豆包、即梦这类能看图的 AI 画图工具画出你的角色，再把图放进来。图片只存在这个浏览器里，不会上传；清理浏览器数据时会一起删掉，原图记得自己留一份。',
+		problems: {
+			empty: '去掉背景后什么都没剩下。',
+			storage: '浏览器没能存下这张图，可能是无痕模式或空间不够。',
+			unreadable: '这张图读不出来，换成 PNG、JPEG 或 WebP 试试。',
+		},
+		reference: instrument => `下载${instrument}的参考图`,
+		remove: instrument => `去掉${instrument}的图`,
+		stage: '让角色上台',
+		step1: '画出你的角色',
+		step1Hint: '把方括号里的内容换成你的角色，或者附上一张参考图。',
+		step2: '让角色演奏每件乐器',
+		step2Hint: '每件乐器开一个新对话，发两张图：第 1 张是上一步画好的角色，第 2 张是这件乐器的参考图（在下面对应的格子里下载），再配上这段提示词。',
+		step3: '把图放进对应的格子',
+		step3Hint: '人声那张也会用作角色头像，空着的乐器由默认角色上台。不是透明背景也没关系，纯色背景会自动去掉。',
+		working: '抠图中…',
+	},
 	pageDescription: '免费在线播放 MIDI 文件：拖入一个 .mid，一支小乐团就在聚光灯下为你演奏，用真实的 SoundFont 发声。文件只在你的浏览器里读取，不会上传。',
 	pageTitle: 'Midicon · MIDI 小剧场：在线播放 MIDI 文件',
 	performers: count => `${count} 位乐手`,

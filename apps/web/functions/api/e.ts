@@ -28,6 +28,16 @@ export const columns = {
 	file: { blobs: ['result'], doubles: ['performers', 'seconds', 'kb'] },
 	/** Sent when the page is hidden or closed: music played since the last report, and songs started from the top. */
 	listen: { blobs: [], doubles: ['seconds', 'plays'] },
+	/** A prompt for the reader's own cast was copied: `character` or `instrument`. */
+	own_copy: { blobs: ['prompt'], doubles: [] },
+	/** The reader deleted their own cast, which had `pictures` pictures. */
+	own_delete: { blobs: [], doubles: ['pictures'] },
+	/** The dialog for the reader's own cast opened, with `pictures` of 13 already in it. */
+	own_open: { blobs: [], doubles: ['pictures'] },
+	/** The reader put their own cast on stage, with `pictures` of 13 in it. */
+	own_stage: { blobs: [], doubles: ['pictures'] },
+	/** A picture for the reader's own cast: `result` is `ok` or the `OwnCastProblem` they were shown; `kb` is the file's size. */
+	own_upload: { blobs: ['instrument', 'result'], doubles: ['kb'] },
 	/** A piece picked from the programme. */
 	piece: { blobs: ['piece'], doubles: [] },
 	/** The music started for the first time, `seconds` after the page opened. */

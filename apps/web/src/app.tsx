@@ -2,10 +2,12 @@ import type { ChangeEvent, CSSProperties, DragEvent, ReactNode } from 'react'
 
 import type { ExportProblem, Format } from './export/formats'
 import type { Lang, Messages } from './i18n'
+import type { InstrumentCategory } from './song/instruments'
 import type { PieceId } from './song/library'
 import type { SongProblem } from './song/load'
 import type { Song } from './song/song'
 import type { CastId } from './stage/artwork'
+import type { OwnCastProblem } from './stage/own-cast'
 import type { StageMood, StageView } from './stage/view'
 import type { StyleId } from './stagings'
 
@@ -16,10 +18,16 @@ import Music from 'kubai-icons-react/icons/music'
 import Play from 'kubai-icons-react/icons/play'
 import RotateCcw from 'kubai-icons-react/icons/rotate-ccw'
 import Theater from 'kubai-icons-react/icons/theater'
+import LineCheck from 'kubai-icons-react/line/icons/check'
+import LineCopy from 'kubai-icons-react/line/icons/copy'
 import LineDownload from 'kubai-icons-react/line/icons/download'
 import LinePause from 'kubai-icons-react/line/icons/pause'
 import LinePlay from 'kubai-icons-react/line/icons/play'
+import LinePlus from 'kubai-icons-react/line/icons/plus'
 import LineRotateCcw from 'kubai-icons-react/line/icons/rotate-ccw'
+import LineTrash from 'kubai-icons-react/line/icons/trash'
+import LineUserPen from 'kubai-icons-react/line/icons/user-pen'
+import LineUserPlus from 'kubai-icons-react/line/icons/user-plus'
 import LineX from 'kubai-icons-react/line/icons/x'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
@@ -31,7 +39,8 @@ import { instrumentById } from './song/instruments'
 import { loadPiece, openingSong, pieceIds, pieceOf } from './song/library'
 import { isMidiFile, midiExtensions, SongError, songFromFile } from './song/load'
 import { formatTime } from './song/song'
-import { castIds, currentCast, faceOf, selectCast } from './stage/artwork'
+import { castIds, currentCast, faceOf, housePicture, selectCast } from './stage/artwork'
+import { deleteOwnCast, OwnCastError, ownCastOrder, ownPicture, ownPictureCount, putOwnPicture, removeOwnPicture } from './stage/own-cast'
 import { currentSet } from './stage/sets'
 import { initialStyle, rememberStyle, stagings, styleIds } from './stagings'
 import { useIdle } from './use-idle'
@@ -94,10 +103,14 @@ export function App() {
 	const [curtainCall, setCurtainCall] = useState(false)
 	const [playbillOpen, setPlaybillOpen] = useState(false)
 	const [exportOpen, setExportOpen] = useState(false)
+	const [ownOpen, setOwnOpen] = useState(false)
+	/** Bumped whenever the reader's own pictures change, so the stage and the switch show them. */
+	const [ownVersion, setOwnVersion] = useState(0)
 
 	const t = messages[lang]
 	const isIdle = useIdle(chromeIdleDelay)
-	const chromeHidden = isIdle && status === 'playing' && !isDragging && !playbillOpen && !exportOpen
+	const dialogOpen = playbillOpen || exportOpen || ownOpen
+	const chromeHidden = isIdle && status === 'playing' && !isDragging && !dialogOpen
 
 	const curtain: CurtainCue | null = failed
 		? 'failed'
@@ -200,10 +213,11 @@ export function App() {
 		}
 	}, [])
 
-	// A new cast takes over the song on stage.
+	// A new cast takes over the song on stage, as do new pictures for the reader's own while it is on.
+	const castOnStage = cast === 'mine' ? `mine:${ownVersion}` : cast
 	useEffect(() => {
 		void stage?.setSong(song)
-	}, [stage, song, cast])
+	}, [stage, song, castOnStage])
 
 	useEffect(() => {
 		const mood: StageMood = isDragging ? 'empty' : status === 'loading' ? 'ready' : status
@@ -395,7 +409,7 @@ export function App() {
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
 			// A dialog has the keyboard to itself while it is open, and a stage style's control keeps the keys it handled.
-			if (playbillOpen || exportOpen || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
+			if (dialogOpen || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
 				return
 			}
 			const target = event.target as HTMLElement
@@ -417,11 +431,11 @@ export function App() {
 		}
 		window.addEventListener('keydown', onKeyDown)
 		return () => window.removeEventListener('keydown', onKeyDown)
-	}, [exportOpen, openPlaybill, playbillOpen, seek, togglePlay])
+	}, [dialogOpen, openPlaybill, seek, togglePlay])
 
 	const dragHandlers = {
 		onDragEnter: (event: DragEvent) => {
-			if (exportOpen || !event.dataTransfer.types.includes('Files')) {
+			if (exportOpen || ownOpen || !event.dataTransfer.types.includes('Files')) {
 				return
 			}
 			event.preventDefault()
@@ -444,8 +458,9 @@ export function App() {
 			event.preventDefault()
 			dragDepthRef.current = 0
 			setIsDragging(false)
-			// A video being filmed keeps its song; the drop is still taken, so the browser doesn't open the file instead.
-			if (exportOpen) {
+			// A video being filmed keeps its song, and a picture missing its box isn't a song; the drop is still taken,
+			// so the browser doesn't open the file instead.
+			if (exportOpen || ownOpen) {
 				return
 			}
 			const files = [...event.dataTransfer.files]
@@ -493,6 +508,24 @@ export function App() {
 			history.replaceState(null, '', url)
 		}
 	}, [cast])
+
+	const openOwn = useCallback(() => {
+		track('own_open', { pictures: ownPictureCount() })
+		setOwnOpen(true)
+	}, [])
+	const closeOwn = useCallback(() => setOwnOpen(false), [])
+	const changeOwn = useCallback(() => {
+		setOwnVersion(version => version + 1)
+		// The reader's cast left the switch with its last picture.
+		if (cast === 'mine' && ownPictureCount() === 0) {
+			chooseCast('cape')
+		}
+	}, [cast, chooseCast])
+	const stageOwn = useCallback(() => {
+		track('own_stage', { pictures: ownPictureCount() })
+		chooseCast('mine')
+		setOwnOpen(false)
+	}, [chooseCast])
 
 	return (
 		<main
@@ -644,6 +677,7 @@ export function App() {
 						byline={byline}
 						cast={cast}
 						onCast={chooseCast}
+						onOwn={openOwn}
 						onStyle={chooseStyle}
 						song={song}
 						stage={stage}
@@ -667,6 +701,7 @@ export function App() {
 				t={t}
 				title={title}
 			/>
+			<OwnCastDialog onChange={changeOwn} onClose={closeOwn} onStage={stageOwn} open={ownOpen} t={t} />
 
 			<input
 				accept={[...midiExtensions, 'audio/midi', 'audio/x-midi'].join(',')}
@@ -826,38 +861,71 @@ function StyleSwitch({ className = '', onChange, style, t }: { className?: strin
 }
 
 /**
- * The casts side by side, each as its face. A phone's programme has room for
- * one face only: the cast on stage, which brings on the next cast when tapped.
- * The choice is kept for the next visit.
+ * The casts side by side, each as its face, then a button that makes or
+ * changes the reader's own. A phone's programme has room for one face only:
+ * the cast on stage, which brings on the next cast when tapped, with that
+ * button under it. The choice is kept for the next visit.
  */
-function CastSwitch({ cast, className = '', onChange, single = false, t }: {
+function CastSwitch({ cast, className = '', onChange, onOwn, single = false, t }: {
 	cast: CastId
 	className?: string
 	onChange: (cast: CastId) => void
+	onOwn: () => void
 	single?: boolean
 	t: Messages
 }) {
+	const casts = castIds()
+	const ownLabel = casts.includes('mine') ? t.own.edit : t.own.add
+	const own = (
+		<button
+			className={`
+				grid shrink-0 place-items-center rounded-full border border-dashed border-ink/30 text-ink/60 transition-colors duration-200
+				hover:border-ink/55 hover:text-ink
+				${single
+			? `
+				size-9
+				pointer-coarse:size-11
+			`
+			: `
+				size-8
+				pointer-coarse:size-9
+			`}
+			`}
+			aria-label={ownLabel}
+			onClick={onOwn}
+			title={ownLabel}
+			type="button"
+		>
+			{casts.includes('mine') ? <LineUserPen size={16} /> : <LineUserPlus size={16} />}
+		</button>
+	)
 	if (single) {
-		const next = castIds[(castIds.indexOf(cast) + 1) % castIds.length]!
+		const next = casts[(casts.indexOf(cast) + 1) % casts.length]!
 		return (
-			<button
-				className={`
-					size-9 shrink-0 overflow-hidden rounded-full border border-ink/12 bg-paper
-					pointer-coarse:size-11
-					${className}
-				`}
-				aria-label={`${t.castPick}: ${t.casts[cast]}`}
-				onClick={() => onChange(next)}
-				title={t.casts[cast]}
-				type="button"
+			<div className={`
+				shrink-0 flex-col gap-2
+				${className}
+			`}
 			>
-				<img alt="" className="size-full" draggable={false} src={faceOf(cast)} />
-			</button>
+				<button
+					className="
+						size-9 shrink-0 overflow-hidden rounded-full border border-ink/12 bg-paper
+						pointer-coarse:size-11
+					"
+					aria-label={`${t.castPick}: ${t.casts[cast]}`}
+					onClick={() => onChange(next)}
+					title={t.casts[cast]}
+					type="button"
+				>
+					<img alt="" className="size-full object-cover" draggable={false} src={faceOf(cast)} />
+				</button>
+				{own}
+			</div>
 		)
 	}
 	return (
 		<div aria-label={t.castPick} className="flex shrink-0 items-center gap-1.5" role="group">
-			{castIds.map(id => (
+			{casts.map(id => (
 				<button
 					className={`
 						size-8 shrink-0 overflow-hidden rounded-full bg-paper transition duration-200
@@ -876,9 +944,10 @@ function CastSwitch({ cast, className = '', onChange, single = false, t }: {
 					title={t.casts[id]}
 					type="button"
 				>
-					<img alt="" className="size-full" draggable={false} src={faceOf(id)} />
+					<img alt="" className="size-full object-cover" draggable={false} src={faceOf(id)} />
 				</button>
 			))}
+			{own}
 		</div>
 	)
 }
@@ -1526,6 +1595,368 @@ function ExportDialog({
 	)
 }
 
+type Prompt = 'character' | 'instrument'
+
+/** How long a copy button says it copied. */
+const copiedTime = 2000
+/** How long the delete button waits for its second tap. */
+const confirmTime = 4000
+
+/**
+ * The house picture of one instrument as a PNG on white, for the reader to
+ * give their image tool as a pose to copy. Some tools can't read WebP, and
+ * some turn a transparent backdrop black.
+ */
+async function downloadReference(category: InstrumentCategory) {
+	const image = new Image()
+	image.src = housePicture(category)
+	await image.decode()
+	const canvas = document.createElement('canvas')
+	canvas.width = image.naturalWidth
+	canvas.height = image.naturalHeight
+	const context = canvas.getContext('2d')!
+	context.fillStyle = '#fff'
+	context.fillRect(0, 0, canvas.width, canvas.height)
+	context.drawImage(image, 0, 0)
+	const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
+	if (!blob) {
+		return
+	}
+	const link = document.createElement('a')
+	link.href = URL.createObjectURL(blob)
+	link.download = `midicon-${category}.png`
+	link.click()
+	setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+}
+
+/**
+ * The reader's own cast: the prompts to draw it with their own image tool,
+ * and a box per instrument to put each picture in. The pictures stay in
+ * this browser (see stage/own-cast.ts).
+ */
+function OwnCastDialog({ onChange, onClose, onStage, open, t }: {
+	onChange: () => void
+	onClose: () => void
+	onStage: () => void
+	open: boolean
+	t: Messages
+}) {
+	const dialogRef = useRef<HTMLDialogElement>(null)
+	const inputRef = useRef<HTMLInputElement>(null)
+	/** The instrument the file picker was opened for. */
+	const pickingRef = useRef<InstrumentCategory>('choir')
+	const [working, setWorking] = useState<ReadonlySet<InstrumentCategory>>(() => new Set())
+	const [problem, setProblem] = useState<null | { category: InstrumentCategory, problem: OwnCastProblem }>(null)
+	const [copied, setCopied] = useState<null | Prompt>(null)
+	/** Deleting the whole cast takes a second tap, while the button asks for it. */
+	const [confirming, setConfirming] = useState(false)
+	const count = ownPictureCount()
+
+	useEffect(() => {
+		const dialog = dialogRef.current!
+		if (open && !dialog.open) {
+			setProblem(null)
+			dialog.showModal()
+			dialog.focus()
+		}
+		else if (!open && dialog.open) {
+			dialog.close()
+		}
+	}, [open])
+
+	useEffect(() => {
+		if (!copied) {
+			return
+		}
+		const timer = setTimeout(setCopied, copiedTime, null)
+		return () => clearTimeout(timer)
+	}, [copied])
+
+	useEffect(() => {
+		if (!confirming) {
+			return
+		}
+		const timer = setTimeout(setConfirming, confirmTime, false)
+		return () => clearTimeout(timer)
+	}, [confirming])
+
+	const copy = (prompt: Prompt) => {
+		const text = prompt === 'character' ? t.own.characterPrompt : t.own.instrumentPrompt
+		track('own_copy', { prompt })
+		navigator.clipboard.writeText(text).then(() => setCopied(prompt), () => {})
+	}
+
+	const put = async (category: InstrumentCategory, file: File) => {
+		setProblem(null)
+		setWorking(current => new Set(current).add(category))
+		const kb = Math.ceil(file.size / 1024)
+		try {
+			await putOwnPicture(category, file)
+			track('own_upload', { instrument: category, kb, result: 'ok' })
+			onChange()
+		}
+		catch (error) {
+			const problem = error instanceof OwnCastError ? error.problem : 'unreadable'
+			track('own_upload', { instrument: category, kb, result: problem })
+			setProblem({ category, problem })
+		}
+		finally {
+			setWorking((current) => {
+				const next = new Set(current)
+				next.delete(category)
+				return next
+			})
+		}
+	}
+
+	const remove = (category: InstrumentCategory) => {
+		setProblem(null)
+		removeOwnPicture(category).then(onChange, (error: unknown) => {
+			setProblem({ category, problem: error instanceof OwnCastError ? error.problem : 'storage' })
+		})
+	}
+
+	const deleteAll = () => {
+		if (!confirming) {
+			setConfirming(true)
+			return
+		}
+		setConfirming(false)
+		track('own_delete', { pictures: count })
+		setProblem(null)
+		deleteOwnCast().then(onChange, () => setProblem({ category: 'choir', problem: 'storage' }))
+	}
+
+	const prompts: { hint: string, id: Prompt, step: string }[] = [
+		{ hint: t.own.step1Hint, id: 'character', step: t.own.step1 },
+		{ hint: t.own.step2Hint, id: 'instrument', step: t.own.step2 },
+	]
+
+	return (
+		<dialog
+			aria-labelledby="own-heading"
+			className="playbill [--card-height:52rem] [--card-width:40rem]"
+			onClick={event => event.target === event.currentTarget && onClose()}
+			onClose={onClose}
+			ref={dialogRef}
+			tabIndex={-1}
+		>
+			<div className="flex min-h-0 flex-1 flex-col">
+				<header className="flex items-center justify-between gap-4 pt-5 pr-4 pb-3 pl-6">
+					<h2 className="flex items-center gap-2.5 font-display text-[1.35rem] leading-none italic" id="own-heading">
+						<Sparkle className="size-2.5 text-gold" />
+						{t.own.heading}
+					</h2>
+					<button
+						className="
+							grid size-10 place-items-center rounded-full text-ink/55 transition
+							hover:bg-ink/8 hover:text-ink
+						"
+						aria-label={t.own.close}
+						onClick={onClose}
+						type="button"
+					>
+						<LineX size={18} />
+					</button>
+				</header>
+
+				<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-5">
+					<p className="text-[13px] leading-relaxed text-ink/65">{t.own.intro}</p>
+
+					<ol className="mt-5 space-y-6">
+						{prompts.map(({ hint, id, step }, index) => (
+							<li key={id}>
+								<h3 className="flex items-baseline gap-2 text-[15px] font-semibold">
+									<span className="font-display text-gold italic">{index + 1}</span>
+									{step}
+								</h3>
+								<p className="mt-1 text-xs/relaxed text-ink/55">{hint}</p>
+								<div className="mt-2.5 rounded-2xl border border-ink/12 bg-ink/3 p-3.5">
+									<p className="text-[13px] leading-relaxed select-text">{id === 'character' ? t.own.characterPrompt : t.own.instrumentPrompt}</p>
+									<button
+										className="
+											mt-3 flex h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-paper pr-3.5
+											pl-3 text-[13px] font-medium transition-colors duration-200
+											hover:border-ink/35
+											pointer-coarse:h-11
+										"
+										onClick={() => copy(id)}
+										type="button"
+									>
+										{copied === id ? <LineCheck size={15} /> : <LineCopy size={15} />}
+										<span aria-live="polite">{copied === id ? t.own.copied : t.own.copy}</span>
+									</button>
+								</div>
+							</li>
+						))}
+
+						<li>
+							<h3 className="flex items-baseline gap-2 text-[15px] font-semibold">
+								<span className="font-display text-gold italic">3</span>
+								{t.own.step3}
+							</h3>
+							<p className="mt-1 text-xs/relaxed text-ink/55">{t.own.step3Hint}</p>
+							<ul className="
+								mt-3 grid grid-cols-3 gap-x-3 gap-y-4
+								min-[480px]:grid-cols-4
+							"
+							>
+								{ownCastOrder.map((category) => {
+									const name = t.instruments[category]
+									const picture = ownPicture(category)
+									const busy = working.has(category)
+									return (
+										<li className="min-w-0" key={category}>
+											<button
+												className={`
+													relative grid aspect-4/5 w-full place-items-center overflow-hidden rounded-xl border transition-colors duration-200
+													${picture
+											? 'border-ink/12 bg-paper-deep'
+											: `
+												border-dashed border-ink/25
+												hover:border-rose
+											`}
+												`}
+												onClick={() => {
+													pickingRef.current = category
+													inputRef.current!.click()
+												}}
+												onDragOver={(event) => {
+													if (event.dataTransfer.types.includes('Files')) {
+														event.preventDefault()
+														event.dataTransfer.dropEffect = 'copy'
+													}
+												}}
+												onDrop={(event) => {
+													event.preventDefault()
+													event.stopPropagation()
+													const file = event.dataTransfer.files[0]
+													if (file) {
+														void put(category, file)
+													}
+												}}
+												aria-label={t.own.choose(name)}
+												type="button"
+											>
+												<img
+													className={`
+														absolute inset-0 size-full object-contain p-1.5
+														${picture ? '' : 'opacity-25 grayscale'}
+													`}
+													alt=""
+													draggable={false}
+													src={picture?.src ?? housePicture(category)}
+												/>
+												{busy
+													? <span className="relative rounded-full bg-paper/90 px-2.5 py-1 text-[11px] font-medium">{t.own.working}</span>
+													: picture
+														? null
+														: (
+																<span className="relative grid size-8 place-items-center rounded-full bg-paper text-ink/70 shadow-sm">
+																	<LinePlus size={16} />
+																</span>
+															)}
+											</button>
+											<div className="mt-1 flex items-center justify-between gap-1">
+												<span className="truncate text-[13px] font-medium">{name}</span>
+												<span className="flex shrink-0">
+													<button
+														className="
+															grid size-7 place-items-center rounded-full text-ink/50 transition-colors
+															hover:bg-ink/8 hover:text-ink
+															pointer-coarse:size-9
+														"
+														aria-label={t.own.reference(name)}
+														onClick={() => void downloadReference(category)}
+														title={t.own.reference(name)}
+														type="button"
+													>
+														<LineDownload size={14} />
+													</button>
+													{picture
+														? (
+																<button
+																	className="
+																		grid size-7 place-items-center rounded-full text-ink/50 transition-colors
+																		hover:bg-ink/8 hover:text-ink
+																		pointer-coarse:size-9
+																	"
+																	aria-label={t.own.remove(name)}
+																	onClick={() => remove(category)}
+																	title={t.own.remove(name)}
+																	type="button"
+																>
+																	<LineTrash size={14} />
+																</button>
+															)
+														: null}
+												</span>
+											</div>
+										</li>
+									)
+								})}
+							</ul>
+							{problem
+								? (
+										<p className="mt-4 rounded-2xl bg-ink/6 px-4 py-3 text-sm" role="alert">
+											{`${t.instruments[problem.category]}: ${t.own.problems[problem.problem]}`}
+										</p>
+									)
+								: null}
+						</li>
+					</ol>
+				</div>
+
+				<footer className="flex items-center gap-3 border-t border-dashed border-ink/20 px-6 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+					<p className="text-[13px] text-ink/55 tabular-nums">{t.own.count(count, ownCastOrder.length)}</p>
+					{count > 0
+						? (
+								<button
+									className="
+										text-[13px] text-ink/55 underline decoration-ink/25 underline-offset-3 transition-colors
+										hover:text-rose
+									"
+									onClick={deleteAll}
+									type="button"
+								>
+									{confirming ? t.own.confirmDelete : t.own.delete}
+								</button>
+							)
+						: null}
+					<button
+						className="
+							ml-auto flex h-11 items-center rounded-full bg-rose px-5 text-[15px] font-semibold text-paper
+							transition duration-300 ease-spring
+							enabled:hover:scale-[1.02]
+							enabled:active:scale-[0.98]
+							disabled:opacity-40
+						"
+						disabled={count === 0 || working.size > 0}
+						onClick={onStage}
+						type="button"
+					>
+						{t.own.stage}
+					</button>
+				</footer>
+			</div>
+
+			<input
+				onChange={(event) => {
+					const file = event.target.files?.[0]
+					event.target.value = ''
+					if (file) {
+						void put(pickingRef.current, file)
+					}
+				}}
+				accept="image/png,image/jpeg,image/webp"
+				className="hidden"
+				ref={inputRef}
+				type="file"
+			/>
+		</dialog>
+	)
+}
+
 /** One line of the playbill. Its cast and length come from the piece itself, read once the bill is opened. */
 function PlaybillPiece({
 	current,
@@ -1636,6 +2067,7 @@ function Programme({
 	byline,
 	cast,
 	onCast,
+	onOwn,
 	onStyle,
 	song,
 	stage,
@@ -1647,6 +2079,7 @@ function Programme({
 	byline: string
 	cast: CastId
 	onCast: (cast: CastId) => void
+	onOwn: () => void
 	onStyle: (style: StyleId) => void
 	song: Song
 	stage: null | StageView
@@ -1761,17 +2194,18 @@ function Programme({
 				"
 				>
 					<h2 className="text-xs font-medium tracking-[0.18em] text-ink/55 uppercase">{t.cast}</h2>
-					<CastSwitch cast={cast} onChange={onCast} t={t} />
+					<CastSwitch cast={cast} onChange={onCast} onOwn={onOwn} t={t} />
 				</div>
 				{/* On a phone the heading is hidden, and the cast's face leads its names instead. */}
 				<div className="compact:flex compact:min-h-0 compact:gap-3">
 					<CastSwitch
 						className="
 							relative z-10 hidden self-start
-							compact:block
+							compact:flex
 						"
 						cast={cast}
 						onChange={onCast}
+						onOwn={onOwn}
 						t={t}
 						single
 					/>
