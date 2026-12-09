@@ -21,7 +21,7 @@ import LinePause from 'kubai-icons-react/line/icons/pause'
 import LinePlay from 'kubai-icons-react/line/icons/play'
 import LineRotateCcw from 'kubai-icons-react/line/icons/rotate-ccw'
 import LineX from 'kubai-icons-react/line/icons/x'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { track, trackFile, trackPlay, trackPlaying } from './analytics'
 import { Player } from './audio/player'
@@ -701,6 +701,25 @@ function Wordmark({ t }: { t: Messages }) {
 function StyleSwitch({ className = '', onChange, style, t }: { className?: string, onChange: (style: StyleId) => void, style: StyleId, t: Messages }) {
 	const [open, setOpen] = useState(false)
 	const rootRef = useRef<HTMLDivElement>(null)
+	const menuRef = useRef<HTMLDivElement>(null)
+
+	// The menu opens on whichever side of the button has more room, and stops short of the window's edge. What
+	// doesn't fit scrolls, starting with the current style in view.
+	useLayoutEffect(() => {
+		const menu = menuRef.current
+		if (!open || !menu) {
+			return
+		}
+		const button = rootRef.current!.getBoundingClientRect()
+		const roomBelow = window.innerHeight - button.bottom
+		const above = button.top > roomBelow
+		menu.toggleAttribute('data-above', above)
+		menu.style.maxHeight = `calc(${above ? button.top : roomBelow}px - 1.25rem - env(safe-area-inset-${above ? 'top' : 'bottom'}))`
+		const current = menu.querySelector<HTMLElement>('[aria-checked="true"]')
+		if (current) {
+			menu.scrollTop = Math.max(0, current.offsetTop + current.offsetHeight + 6 - menu.clientHeight)
+		}
+	}, [open])
 
 	useEffect(() => {
 		if (!open) {
@@ -760,11 +779,12 @@ function StyleSwitch({ className = '', onChange, style, t }: { className?: strin
 				? (
 						<div
 							className="
-								absolute top-full right-0 z-30 mt-2 w-[min(19rem,calc(100vw-2rem))] animate-enter rounded-2xl bg-paper p-1.5
-								shadow-[0_30px_60px_-28px_rgb(var(--frame-shadow)/0.75)] outline outline-gold/60
-								compact:top-auto compact:bottom-full compact:mt-0 compact:mb-2
+								absolute top-full right-0 z-30 mt-2 w-[min(19rem,calc(100vw-2rem))] animate-enter overflow-y-auto overscroll-contain rounded-2xl
+								bg-paper p-1.5 shadow-[0_30px_60px_-28px_rgb(var(--frame-shadow)/0.75)] outline outline-gold/60
+								data-above:top-auto data-above:bottom-full data-above:mt-0 data-above:mb-2
 							"
 							aria-label={t.style}
+							ref={menuRef}
 							role="menu"
 						>
 							<p className="px-3 pt-2 pb-1.5 text-[11px] font-medium tracking-[0.18em] text-ink/50 uppercase">{t.style}</p>
@@ -1659,7 +1679,17 @@ function Programme({
 			compact:justify-center compact:gap-5 compact:py-0
 		"
 		>
-			<div className="shrink-0 animate-enter" key={song.title}>
+			{/*
+				Its entrance makes this a layer of its own, which would keep the style menu opening from here under the
+				header. Only a phone opens the menu here; elsewhere the header's own menu has to cover this.
+			*/}
+			<div
+				className="
+					shrink-0 animate-enter
+					compact:relative compact:z-30
+				"
+				key={song.title}
+			>
 				<div className="flex items-center justify-between gap-3">
 					<p className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] text-ink/55 uppercase">
 						<span
